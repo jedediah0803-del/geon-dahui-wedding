@@ -9,7 +9,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:title" content="강건 ♥ 김다희 결혼식에 초대합니다" />
   <meta property="og:description" content="2027년 3월 27일 토요일 오후 2시 40분 · 엠비씨컨벤션 진주 3관" />
-  <meta property="og:image" content="https://jedediah0803-del.github.io/geon-dahui-wedding/assets/images/cover-coastal.jpg" />
+  <meta property="og:image" content="https://jedediah0803-del.github.io/geon-dahui-wedding/assets/images/wedding-05.jpg" />
 
   <!-- Fonts: Noto Serif KR (Crisp Editorial Headings), Cormorant Garamond (Display), Pretendard (Clear Body & Numerals) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -30,6 +30,7 @@
     <span class="bgm-bars" aria-hidden="true"><span></span><span></span><span></span></span>
     <span id="bgmLabel">BGM</span>
   </button>
+  <audio id="bgmAudio" playsinline loop preload="auto"></audio>
 
   <!-- 오프닝 인트로 (동영상 또는 실사 리본 화보) -->
   <div class="ribbon-intro" id="ribbonIntro" role="button" tabindex="0" aria-label="청첩장 열기">
@@ -45,7 +46,7 @@
     </div>
   </div>
 
-  <main class="invitation-shell scroll-locked" id="invitationShell">
+  <main class="invitation-shell" id="invitationShell">
     <!-- 1. Framed Art-Print Editorial Cover -->
     <section class="hero-editorial" aria-label="메인 커버">
       <div class="hero-header">
@@ -53,7 +54,7 @@
       </div>
 
       <figure class="hero-frame">
-        <img id="heroPhoto" src="assets/images/editorial-studio.jpg" alt="강건 김다희 웨딩 화보 메인 사진" />
+        <img id="heroPhoto" src="assets/images/wedding-05.jpg" alt="강건 김다희 웨딩 화보 메인 사진" />
       </figure>
 
       <div class="hero-footer">
@@ -88,7 +89,7 @@
       <div class="greeting-body" id="greetingBody"></div>
 
       <figure class="editorial-bridge">
-        <img id="bridgePhoto" src="assets/images/editorial-detail.jpg" alt="웨딩 부케와 두 사람의 손" loading="lazy" />
+        <img id="bridgePhoto" src="assets/images/wedding-18.jpg" alt="화이트 스튜디오에서 부케를 건네는 모습" loading="lazy" />
         <figcaption class="editorial-bridge-caption">March 27, 2027 — Jinju</figcaption>
       </figure>
 
@@ -147,15 +148,53 @@
       </div>
     </section>
 
-    <!-- 4. 포토 화보 갤러리 -->
+    <!-- 4. 포토 화보 갤러리 (컨셉별 큐레이션) -->
     <section class="section reveal" id="gallerySection">
       <div class="section-header">
         <div class="section-eyebrow">GALLERY</div>
         <h2 class="section-title">우리의 순간들</h2>
       </div>
 
+      <div class="gallery-tabs" id="galleryTabs" role="tablist" aria-label="웨딩 화보 컨셉 선택"></div>
+      <p class="gallery-concept-meta" id="galleryConceptMeta"></p>
       <div class="editorial-gallery" id="editorialGallery"></div>
       <p class="gallery-hint">사진을 터치하면 크게 보실 수 있습니다.</p>
+    </section>
+
+    <!-- 4.5. 하객 사진 올리기 (GUEST SNAP) -->
+    <section class="section reveal" id="photoUploadSection">
+      <div class="section-doodle doodle-float" aria-hidden="true">
+        <svg viewBox="0 0 80 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="20" y="15" width="40" height="25" rx="5" />
+          <path d="M31 15l3-5h12l3 5" />
+          <circle cx="40" cy="27.5" r="7" />
+          <path d="M40 25.3c-.6-.9-2-.8-2.4.2-.3.9.5 1.9 2.4 3.1 1.9-1.2 2.7-2.2 2.4-3.1-.4-1-1.8-1.1-2.4-.2z" fill="#D65A62" stroke="#D65A62" stroke-width="0.4" />
+        </svg>
+      </div>
+      <div class="section-header">
+        <div class="section-eyebrow">GUEST SNAP</div>
+        <h2 class="section-title">사진 함께 올리기</h2>
+      </div>
+
+      <div class="photo-upload-card">
+        <p class="photo-upload-desc" id="guestUploadNotice">
+          예식 날의 따뜻한 순간이나 함께한 사진을 올려주세요.<br />
+          여러 장을 한 번에 선택해 담으실 수 있습니다.
+        </p>
+
+        <div class="photo-upload-controls">
+          <input class="imsg-mini-input" type="text" id="guestPhotoName" placeholder="올리는 분 성함 (선택)" maxlength="20" />
+          <input type="file" id="guestPhotoInput" accept="image/*" multiple hidden />
+          <button type="button" class="btn-ink" id="guestPhotoPickBtn">사진 선택해서 올리기</button>
+        </div>
+
+        <div class="center-cta" id="sharedAlbumWrap" style="display:none; margin-top: 12px;">
+          <a class="btn-hairline btn-full" id="sharedAlbumLink" href="#" target="_blank" rel="noopener noreferrer">공유 앨범에 사진 올리기 ↗</a>
+        </div>
+
+        <div class="guest-photo-status" id="guestPhotoStatus">아직 올라온 사진이 없습니다. 첫 사진을 남겨보세요!</div>
+        <div class="guest-photo-grid" id="guestPhotoGrid"></div>
+      </div>
     </section>
 
     <!-- 5. 오시는 길 -->
@@ -222,14 +261,15 @@
       </div>
     </section>
 
-    <!-- 6. 서울 출발 전세버스 & 참석 여부 (RSVP) -->
+    <!-- 6. 서울/경기 왕복 전세버스 & 참석 여부 (RSVP) -->
     <section class="section reveal" id="rsvpSection">
       <div class="section-doodle doodle-bus-journey" aria-hidden="true">
         <svg viewBox="0 0 260 58" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
-          <text x="16" y="49" fill="currentColor" stroke="none" font-family="Pretendard, sans-serif" font-size="8" font-weight="600" letter-spacing="1.2" opacity="0.5">SEOUL</text>
+          <text x="8" y="49" fill="currentColor" stroke="none" font-family="Pretendard, sans-serif" font-size="7.5" font-weight="600" letter-spacing="0.4" opacity="0.55">서울·경기</text>
+          <text x="122" y="49" fill="currentColor" stroke="none" font-family="Pretendard, sans-serif" font-size="8" font-weight="600" opacity="0.45">⇄</text>
           <!-- Cute Wedding Hall on the right (appears as the bus arrives) -->
           <g class="chapel-group">
-            <text x="208" y="49" fill="currentColor" stroke="none" font-family="Pretendard, sans-serif" font-size="8" font-weight="600" letter-spacing="1.2" opacity="0.5">JINJU</text>
+            <text x="215" y="49" fill="currentColor" stroke="none" font-family="Pretendard, sans-serif" font-size="7.5" font-weight="600" letter-spacing="0.6" opacity="0.55">진주</text>
             <path d="M210 39V22l13-10 13 10v17z" fill="#FCFBF8" />
             <path d="M220 39v-8a3 3 0 0 1 6 0v8" />
             <path class="chapel-heart" d="M223 18c-.7-1.1-2.3-1-2.8.2-.4 1.1.6 2.3 2.8 3.7 2.2-1.4 3.2-2.6 2.8-3.7-.5-1.2-2.1-1.3-2.8-.2z" fill="#D65A62" stroke="#D65A62" stroke-width="0.4" />
@@ -252,8 +292,8 @@
         </svg>
       </div>
       <div class="section-header">
-        <div class="section-eyebrow">RSVP &amp; CHARTER BUS</div>
-        <h2 class="section-title">참석 여부 · 서울 전세버스 안내</h2>
+        <div class="section-eyebrow">RSVP &amp; ROUND-TRIP BUS</div>
+        <h2 class="section-title">참석 여부 · 서울/경기 왕복 전세버스</h2>
       </div>
 
       <div class="bus-rsvp-editorial">
@@ -267,15 +307,15 @@
             <div class="rsvp-dual-desc">소중한 걸음을 미리 알려주시면<br />정성껏 자리를 준비하겠습니다.</div>
           </div>
           <div class="rsvp-dual-item">
-            <div class="rsvp-dual-title">서울 전세버스</div>
-            <div class="rsvp-dual-desc">탑승 인원을 확인한 뒤<br />출발지·시간을 개별 안내합니다.</div>
+            <div class="rsvp-dual-title">서울/경기 왕복 전세버스</div>
+            <div class="rsvp-dual-desc">왕복 탑승 인원을 확인한 뒤<br />출발지·시간을 개별 안내합니다.</div>
           </div>
         </div>
 
-        <button type="button" class="btn-ink" id="openRsvpBtn">참석 여부 · 전세버스 수요조사</button>
+        <button type="button" class="btn-ink" id="openRsvpBtn">참석 여부 · 왕복 전세버스 수요조사</button>
 
         <div class="center-cta" id="externalBusFormWrap" style="display:none;">
-          <a class="btn-hairline" id="externalBusFormLink" href="#" target="_blank" rel="noopener noreferrer">별도 전세버스 신청 폼 열기 ↗</a>
+          <a class="btn-hairline" id="externalBusFormLink" href="#" target="_blank" rel="noopener noreferrer">별도 왕복 전세버스 신청 폼 열기 ↗</a>
         </div>
 
         <div class="rsvp-summary-box" id="rsvpSummaryBox"></div>
@@ -351,7 +391,7 @@
   <div class="modal-backdrop modal-center" id="rsvpWelcomeModal" role="dialog" aria-modal="true" aria-labelledby="rsvpWelcomeTitle">
     <div class="modal-sheet welcome-sheet">
       <div class="welcome-photo-wrap">
-        <img src="assets/images/editorial-detail.jpg" alt="" />
+        <img id="welcomePhoto" src="assets/images/wedding-03.jpg" alt="" />
         <button type="button" class="welcome-close-btn" data-close-modal="rsvpWelcomeModal" aria-label="닫기">&times;</button>
       </div>
       <div class="welcome-body">
@@ -359,13 +399,13 @@
         <h3 class="welcome-title" id="rsvpWelcomeTitle">봄날의 진주로 초대합니다</h3>
         <p class="welcome-desc">
           멀리서 걸음해주시는 분들을 위해<br />
-          따뜻한 식사와 서울 출발 전세버스를 준비하고 있어요.<br />
+          따뜻한 식사와 서울/경기 왕복 전세버스를 준비하고 있어요.<br />
           참석 여부를 살짝 알려주시면 큰 도움이 됩니다.
         </p>
 
         <div class="welcome-pill-summary">토요일 오후 2:40 · 엠비씨컨벤션 진주 3관</div>
 
-        <button type="button" class="btn-ink" id="welcomeGoRsvpBtn">참석 · 전세버스 알려주기</button>
+        <button type="button" class="btn-ink" id="welcomeGoRsvpBtn">참석 · 왕복 전세버스 알려주기</button>
 
         <div class="welcome-bottom-row">
           <label class="welcome-hide-label">
@@ -377,15 +417,15 @@
     </div>
   </div>
 
-  <!-- 참석 여부 & 서울 전세버스 통합 모달 -->
+  <!-- 참석 여부 & 서울/경기 왕복 전세버스 통합 모달 -->
   <div class="modal-backdrop" id="rsvpModal" role="dialog" aria-modal="true" aria-labelledby="rsvpModalTitle">
     <div class="modal-sheet">
       <div class="modal-header">
-        <h3 class="modal-title" id="rsvpModalTitle">참석 여부 · 전세버스 안내</h3>
+        <h3 class="modal-title" id="rsvpModalTitle">참석 여부 · 왕복 전세버스 안내</h3>
         <button type="button" class="modal-close" data-close-modal="rsvpModal" aria-label="닫기">&times;</button>
       </div>
       <p class="modal-subtitle">
-        참석 여부와 서울 전세버스 이용 의사를 알려주시면<br />
+        참석 여부와 서울/경기 왕복 전세버스 이용 의사를 알려주시면<br />
         소중한 날 정성껏 자리를 준비하겠습니다.
       </p>
       <form id="rsvpForm">
@@ -439,18 +479,18 @@
         <div class="form-field">
           <label class="checkbox-card">
             <input type="checkbox" id="rsvpCharterCheck" />
-            <span><strong>서울 출발 전세버스 탑승 희망</strong><br /><small style="color:var(--text-secondary);">출발 시간 및 장소 확정 시 연락드립니다.</small></span>
+            <span><strong>서울/경기 왕복 전세버스 탑승 희망</strong><br /><small style="color:var(--text-secondary);">왕복 출발 시간 및 탑승 장소 확정 시 연락드립니다.</small></span>
           </label>
         </div>
 
         <div id="charterSeatsWrap" style="display:none;">
           <div class="form-field">
-            <label class="form-label" for="rsvpPhone">연락처 (전세버스 확정 안내용)</label>
+            <label class="form-label" for="rsvpPhone">연락처 (왕복 전세버스 확정 안내용)</label>
             <input class="input-field" id="rsvpPhone" type="tel" placeholder="010-0000-0000" />
           </div>
           <div class="form-field">
-            <label class="form-label" for="rsvpCharterSeats">전세버스 탑승 인원 / 희망 출발 권역 (선택)</label>
-            <input class="input-field" id="rsvpCharterSeats" type="text" placeholder="예: 2명 / 사당 또는 강남 희망" />
+            <label class="form-label" for="rsvpCharterSeats">왕복 전세버스 탑승 인원 / 희망 출발 권역 (선택)</label>
+            <input class="input-field" id="rsvpCharterSeats" type="text" placeholder="예: 2명 / 사당·강남·판교·수원 등 희망" />
           </div>
         </div>
 

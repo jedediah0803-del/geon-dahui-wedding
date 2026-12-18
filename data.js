@@ -2,7 +2,7 @@ window.WEDDING_DATA = {
   meta: {
     title: "강건 ♥ 김다희 결혼식에 초대합니다",
     description: "2027년 3월 27일 토요일 오후 2시 40분 · 엠비씨컨벤션 진주 3관",
-    ogImage: "assets/images/cover-coastal.jpg"
+    ogImage: "assets/images/wedding-05.jpg"
   },
   couple: {
     groom: {
@@ -10,7 +10,6 @@ window.WEDDING_DATA = {
       engName: "KANG GEON",
       father: "강상보",
       mother: "최금주",
-      // 전통 표기 '장남' 또는 담백한 '아들' 중 선택 가능
       relation: "아들",
       phone: ""
     },
@@ -52,48 +51,174 @@ window.WEDDING_DATA = {
       id: "ivory",
       label: "페이퍼 화이트",
       subtitle: "THE WEDDING OF",
-      coverImage: "assets/images/editorial-studio.jpg",
+      coverImage: "assets/images/wedding-05.jpg",
       heroAlign: "bottom"
     },
     breeze: {
       id: "breeze",
       label: "알라바스터 화이트",
       subtitle: "WEDDING · DAY",
-      coverImage: "assets/images/cover-coastal.jpg",
+      coverImage: "assets/images/wedding-13.jpg",
       heroAlign: "top-split"
     },
     vogue: {
       id: "vogue",
       label: "옵시디언 블랙",
       subtitle: "EDITION NO. 0327",
-      coverImage: "assets/images/editorial-bw.jpg",
+      coverImage: "assets/images/wedding-17.jpg",
       heroAlign: "editorial"
     }
   },
   photos: {
-    bridge: "assets/images/editorial-detail.jpg",
+    hero: "assets/images/wedding-05.jpg",
+    bridge: "assets/images/wedding-18.jpg",
+    welcome: "assets/images/wedding-03.jpg",
+    concepts: [
+      { id: "garden", label: "봄날 가든", eng: "SPRING GARDEN" },
+      { id: "studio", label: "화이트 스튜디오", eng: "WHITE STUDIO" },
+      { id: "ocean", label: "푸른 바다", eng: "OCEAN BREEZE" },
+      { id: "classic", label: "노을 · 클래식", eng: "SUNSET & CLASSIC" },
+      { id: "night", label: "나이트 비치", eng: "NIGHT BEACH" }
+    ],
     gallery: [
       {
-        src: "assets/images/cover-coastal.jpg",
-        caption: "맑은 하늘 아래, 마주 선 두 사람",
-        tag: "SCENE 01"
+        src: "assets/images/wedding-05.jpg",
+        concept: "garden",
+        caption: "햇살 가득한 봄꽃 정원에서 마주 본 미소",
+        orientation: "portrait"
       },
       {
-        src: "assets/images/editorial-studio.jpg",
-        caption: "오후의 빛이 머무는 스튜디오에서",
-        tag: "SCENE 02"
+        src: "assets/images/wedding-03.jpg",
+        concept: "garden",
+        caption: "싱그러운 초록과 꽃들 사이, 나란히 앉은 오후",
+        orientation: "portrait"
       },
       {
-        src: "assets/images/editorial-detail.jpg",
-        caption: "잡은 손과 하얀 부케의 온도",
-        tag: "SCENE 03"
+        src: "assets/images/wedding-04.jpg",
+        concept: "garden",
+        caption: "부케를 안고 수줍게 웃는 신부",
+        orientation: "portrait"
       },
       {
-        src: "assets/images/editorial-bw.jpg",
-        caption: "웃음이 번진 흑백의 한 컷",
-        tag: "SCENE 04"
+        src: "assets/images/wedding-18.jpg",
+        concept: "studio",
+        caption: "하얀 여백 속, 노란 부케를 건네는 순간",
+        orientation: "landscape"
+      },
+      {
+        src: "assets/images/wedding-22.jpg",
+        concept: "studio",
+        caption: "장난스럽고 다정한 두 사람의 환한 웃음",
+        orientation: "portrait"
+      },
+      {
+        src: "assets/images/wedding-06.jpg",
+        concept: "studio",
+        caption: "긴 베일 아래 기대어 웃는 평온한 시간",
+        orientation: "portrait"
+      },
+      {
+        src: "assets/images/wedding-07.jpg",
+        concept: "studio",
+        caption: "면사포를 살짝 들추며 서로를 바라보는 눈빛",
+        orientation: "portrait"
+      },
+      {
+        src: "assets/images/wedding-10.jpg",
+        concept: "studio",
+        caption: "축복의 꽃가루가 흩날리던 순백의 순간",
+        orientation: "portrait"
+      },
+      {
+        src: "assets/images/wedding-21.jpg",
+        concept: "studio",
+        caption: "화사한 카라 부케를 든 신랑의 한 컷",
+        orientation: "portrait"
+      },
+      {
+        src: "assets/images/wedding-13.jpg",
+        concept: "ocean",
+        caption: "파란 하늘과 바다를 배경으로 마주 선 날",
+        orientation: "portrait"
+      },
+      {
+        src: "assets/images/wedding-11.jpg",
+        concept: "ocean",
+        caption: "바다 바람과 돌담길, 나란히 팔짱 낀 채",
+        orientation: "portrait"
+      },
+      {
+        src: "assets/images/wedding-12.jpg",
+        concept: "ocean",
+        caption: "돌담에 걸터앉아 남긴 청량한 계절",
+        orientation: "portrait"
+      },
+      {
+        src: "assets/images/wedding-14.jpg",
+        concept: "ocean",
+        caption: "수평선 앞에서 수줍게 미소 짓는 신부",
+        orientation: "portrait"
+      },
+      {
+        src: "assets/images/wedding-19.jpg",
+        concept: "classic",
+        caption: "촛불이 반짝이는 테이블 앞 따뜻한 저녁",
+        orientation: "landscape"
+      },
+      {
+        src: "assets/images/wedding-08.jpg",
+        concept: "classic",
+        caption: "깊은 우드 톤 위, 손을 꼭 잡은 클래식 포트레이트",
+        orientation: "portrait"
+      },
+      {
+        src: "assets/images/wedding-09.jpg",
+        concept: "classic",
+        caption: "팔짱을 낀 채 서로에게 닿은 시선",
+        orientation: "portrait"
+      },
+      {
+        src: "assets/images/wedding-01.jpg",
+        concept: "classic",
+        caption: "황금빛 노을 앞에서 맞잡은 두 손",
+        orientation: "portrait"
+      },
+      {
+        src: "assets/images/wedding-02.jpg",
+        concept: "classic",
+        caption: "베일 속 노을빛이 감싼 가장 로맨틱한 순간",
+        orientation: "portrait"
+      },
+      {
+        src: "assets/images/wedding-20.jpg",
+        concept: "classic",
+        caption: "따뜻한 전구빛 정원 아래, 은은한 설렘",
+        orientation: "portrait"
+      },
+      {
+        src: "assets/images/wedding-17.jpg",
+        concept: "night",
+        caption: "도심 불빛과 밤바다 사이, 둘만의 입맞춤",
+        orientation: "landscape"
+      },
+      {
+        src: "assets/images/wedding-15.jpg",
+        concept: "night",
+        caption: "어스름한 해변을 따라 손잡고 걷는 밤",
+        orientation: "portrait"
+      },
+      {
+        src: "assets/images/wedding-16.jpg",
+        concept: "night",
+        caption: "모래사장 위, 서로를 안고 웃던 밤의 기억",
+        orientation: "portrait"
       }
     ]
+  },
+  guestUpload: {
+    sharedAlbumUrl: "",
+    uploadEndpoint: "",
+    notice: "하객분들이 직접 찍어주신 순간도 함께 모아두실 수 있어요. 선택한 사진은 이 기기에 즉시 저장되며 확대 보기와 정리가 가능합니다."
   },
   transport: {
     car: {
@@ -118,10 +243,9 @@ window.WEDDING_DATA = {
       ]
     },
     charterBus: {
-      title: "서울 출발 전세버스 안내",
-      badge: "시간 · 장소 추후 확정",
-      description: "서울에서 출발하는 전세버스를 준비하고 있습니다. 탑승 장소와 출발 시간은 수요 확인 후 신청해주신 분들께 개별 안내드리겠습니다.",
-      // 구글폼/네이버폼 링크를 추후 발급하시면 아래에 넣으세요. 비워두면 청첩장 내 통합 폼이 동작합니다.
+      title: "서울/경기 왕복 전세버스 안내",
+      badge: "왕복 · 시간 · 장소 추후 확정",
+      description: "서울/경기에서 진주 예식장까지 오가는 왕복 전세버스를 준비하고 있습니다. 탑승 장소와 왕복 출발 시간은 수요 확인 후 신청해주신 분들께 개별 안내드리겠습니다.",
       externalFormUrl: ""
     }
   },
@@ -136,14 +260,11 @@ window.WEDDING_DATA = {
       { role: "혼주", name: "김종욱", bank: "국민은행 (예시)", number: "123401-04-123456" }
     ]
   },
-  // 오프닝 리본 영상(.mp4) 경로 입력 시 실제 동영상이 재생됩니다 (비워두면 실사 리본 스틸 화보가 재생됨)
   introVideoUrl: "assets/intro.mp4",
   introStillUrl: "assets/images/intro-ribbon.jpg",
-  // 카카오 디벨로퍼스 JavaScript 키 입력 시 카카오톡 공유하기 SDK 활성화
   kakaoJsKey: "",
-  // 원하시는 MP3 경로 또는 URL 입력 시 해당 음원으로 재생 (비워두면 내장 샘플 피아노 멜로디 재생)
-  bgmAudioUrl: "",
-  bgmTitle: "Spring Prelude (샘플 피아노)",
+  bgmAudioUrl: "assets/bgm.mp3",
+  bgmTitle: "Sunlit Vows (Google Lyria 4)",
   sampleGuestbook: [
     {
       id: "sample-1",
@@ -152,8 +273,8 @@ window.WEDDING_DATA = {
     },
     {
       id: "sample-2",
-      name: "서울친구들",
-      message: "서울 전세버스 타고 다 같이 축하하러 갈게! 두 사람 행복하게 잘 살아!"
+      name: "서울·경기 친구들",
+      message: "서울/경기 왕복 전세버스 타고 다 같이 축하하러 갈게! 두 사람 행복하게 잘 살아!"
     },
     {
       id: "sample-3",

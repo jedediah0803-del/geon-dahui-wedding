@@ -9,8 +9,7 @@
   };
 
   function setBackgroundLocked(locked) {
-    const shell = document.getElementById("invitationShell") || document.querySelector(".invitation-shell");
-    if (shell) shell.classList.toggle("scroll-locked", locked);
+    document.body.classList.toggle("scroll-locked", locked);
   }
 
   function openModal(modalEl) {
@@ -67,7 +66,7 @@
 
     document.title = DATA.meta.title;
     document.getElementById("heroTopDate").textContent = event.dateShort;
-    document.getElementById("heroPhoto").src = DATA.themes?.ivory?.coverImage || photos.gallery[0].src;
+    document.getElementById("heroPhoto").src = DATA.photos?.hero || DATA.themes?.ivory?.coverImage || photos.gallery[0].src;
     document.getElementById("heroGroomName").textContent = couple.groom.name.split("").join(" ");
     document.getElementById("heroBrideName").textContent = couple.bride.name.split("").join(" ");
     document.getElementById("heroEngNames").textContent = `${couple.groom.engName} & ${couple.bride.engName}`;
@@ -83,6 +82,9 @@
     });
 
     document.getElementById("bridgePhoto").src = photos.bridge;
+    if (photos.welcome && document.getElementById("welcomePhoto")) {
+      document.getElementById("welcomePhoto").src = photos.welcome;
+    }
 
     document.getElementById("groomParents").textContent = `${couple.groom.father} · ${couple.groom.mother}`;
     document.getElementById("groomRelation").textContent = `의 ${couple.groom.relation}`;
@@ -115,7 +117,7 @@
     fillTransport("transportKtxSummary", "transportKtxDetails", transport.ktx);
     fillTransport("transportBusSummary", "transportBusDetails", transport.bus);
 
-    document.getElementById("charterBadge").textContent = `SEOUL CHARTER BUS · ${transport.charterBus.badge}`;
+    document.getElementById("charterBadge").textContent = `ROUND-TRIP BUS · ${transport.charterBus.badge}`;
     document.getElementById("charterTitle").textContent = transport.charterBus.title;
     document.getElementById("charterDesc").textContent = transport.charterBus.description;
 
@@ -195,27 +197,100 @@
     setInterval(update, 1000);
   }
 
-  /* ---------- Pure Editorial Gallery & Lightbox ---------- */
+  /* ---------- Concept-Curated Editorial Gallery & Unified Lightbox ---------- */
+  let activeConceptId = "all";
+  let currentLightboxList = [];
   let currentPhotoIdx = 0;
 
-  function renderGallery() {
-    const container = document.getElementById("editorialGallery");
-    if (!container) return;
-    container.innerHTML = "";
+  function renderGalleryTabs() {
+    const tabsEl = document.getElementById("galleryTabs");
+    if (!tabsEl || !DATA.photos.concepts) return;
+    tabsEl.innerHTML = "";
 
-    DATA.photos.gallery.forEach((photo, idx) => {
+    const totalCount = DATA.photos.gallery.length;
+    const items = [{ id: "all", label: `전체 (${totalCount})` }].concat(
+      DATA.photos.concepts.map((c) => {
+        const cnt = DATA.photos.gallery.filter((p) => p.concept === c.id).length;
+        return { id: c.id, label: `${c.label} (${cnt})` };
+      })
+    );
+
+    items.forEach((tab) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "gallery-item" + (idx === 0 ? " featured" : "");
-      btn.setAttribute("aria-label", `${photo.caption} 크게 보기`);
-      btn.innerHTML = `<img src="${photo.src}" alt="${photo.caption}" loading="lazy" />`;
-      btn.addEventListener("click", () => openLightbox(idx));
-      container.appendChild(btn);
+      btn.role = "tab";
+      btn.className = "gallery-tab-btn" + (activeConceptId === tab.id ? " active" : "");
+      btn.setAttribute("aria-selected", String(activeConceptId === tab.id));
+      btn.textContent = tab.label;
+      btn.addEventListener("click", () => {
+        activeConceptId = tab.id;
+        renderGalleryTabs();
+        renderGallery();
+      });
+      tabsEl.appendChild(btn);
     });
   }
 
-  function openLightbox(idx) {
-    currentPhotoIdx = idx;
+  function createGalleryCard(photo, listForLightbox, idxInList) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "gallery-item" + (photo.orientation === "landscape" ? " is-landscape" : "");
+    btn.setAttribute("aria-label", `${photo.caption} 크게 보기`);
+    btn.innerHTML = `<img src="${photo.src}" alt="${photo.caption}" loading="lazy" />`;
+    btn.addEventListener("click", () => openLightbox(listForLightbox, idxInList));
+    return btn;
+  }
+
+  function renderGallery() {
+    const container = document.getElementById("editorialGallery");
+    const metaEl = document.getElementById("galleryConceptMeta");
+    if (!container) return;
+    container.innerHTML = "";
+
+    const concepts = DATA.photos.concepts || [];
+    const allPhotos = DATA.photos.gallery || [];
+
+    if (activeConceptId === "all") {
+      if (metaEl) metaEl.textContent = `${concepts.length}가지 컨셉 · 총 ${allPhotos.length}장의 웨딩 화보`;
+      concepts.forEach((concept, cIdx) => {
+        const groupPhotos = allPhotos.filter((p) => p.concept === concept.id);
+        if (!groupPhotos.length) return;
+
+        const block = document.createElement("div");
+        block.className = "gallery-concept-block";
+
+        const heading = document.createElement("div");
+        heading.className = "gallery-concept-heading";
+        heading.innerHTML = `<span class="gallery-concept-title">${concept.label}</span><span class="gallery-concept-eng">0${cIdx + 1} · ${concept.eng}</span>`;
+        block.appendChild(heading);
+
+        const grid = document.createElement("div");
+        grid.className = "gallery-grid";
+        groupPhotos.forEach((photo) => {
+          const globalIdx = allPhotos.indexOf(photo);
+          grid.appendChild(createGalleryCard(photo, allPhotos, globalIdx));
+        });
+        block.appendChild(grid);
+        container.appendChild(block);
+      });
+    } else {
+      const selected = concepts.find((c) => c.id === activeConceptId);
+      const filtered = allPhotos.filter((p) => p.concept === activeConceptId);
+      if (metaEl) {
+        metaEl.textContent = selected ? `${selected.eng} · ${filtered.length}장` : "";
+      }
+      const grid = document.createElement("div");
+      grid.className = "gallery-grid";
+      filtered.forEach((photo, idx) => {
+        grid.appendChild(createGalleryCard(photo, filtered, idx));
+      });
+      container.appendChild(grid);
+    }
+  }
+
+  function openLightbox(list, idx) {
+    currentLightboxList = Array.isArray(list) && list.length ? list : DATA.photos.gallery;
+    currentPhotoIdx = Math.max(0, Math.min(idx || 0, currentLightboxList.length - 1));
     updateLightbox();
     openModal(document.getElementById("lightbox"));
   }
@@ -225,11 +300,12 @@
   }
 
   function updateLightbox() {
-    const list = DATA.photos.gallery;
+    const list = currentLightboxList.length ? currentLightboxList : DATA.photos.gallery;
     const item = list[currentPhotoIdx];
+    if (!item) return;
     document.getElementById("lightboxImg").src = item.src;
-    document.getElementById("lightboxImg").alt = item.caption;
-    document.getElementById("lightboxCaption").textContent = item.caption;
+    document.getElementById("lightboxImg").alt = item.caption || "사진 크게 보기";
+    document.getElementById("lightboxCaption").textContent = item.caption || "";
     document.getElementById("lightboxCounter").textContent = `${currentPhotoIdx + 1} / ${list.length}`;
   }
 
@@ -237,11 +313,13 @@
     const lb = document.getElementById("lightbox");
     document.getElementById("lightboxClose").addEventListener("click", closeLightbox);
     document.getElementById("lightboxPrev").addEventListener("click", () => {
-      currentPhotoIdx = (currentPhotoIdx - 1 + DATA.photos.gallery.length) % DATA.photos.gallery.length;
+      const len = currentLightboxList.length || 1;
+      currentPhotoIdx = (currentPhotoIdx - 1 + len) % len;
       updateLightbox();
     });
     document.getElementById("lightboxNext").addEventListener("click", () => {
-      currentPhotoIdx = (currentPhotoIdx + 1) % DATA.photos.gallery.length;
+      const len = currentLightboxList.length || 1;
+      currentPhotoIdx = (currentPhotoIdx + 1) % len;
       updateLightbox();
     });
 
@@ -256,12 +334,227 @@
     lb.addEventListener("touchend", (e) => {
       const delta = e.changedTouches[0].screenX - touchStartX;
       if (Math.abs(delta) > 40) {
+        const len = currentLightboxList.length || 1;
         currentPhotoIdx = delta < 0
-          ? (currentPhotoIdx + 1) % DATA.photos.gallery.length
-          : (currentPhotoIdx - 1 + DATA.photos.gallery.length) % DATA.photos.gallery.length;
+          ? (currentPhotoIdx + 1) % len
+          : (currentPhotoIdx - 1 + len) % len;
         updateLightbox();
       }
     });
+  }
+
+  /* ---------- Guest Photo Upload (IndexedDB Persistent Snap Album) ---------- */
+  function initGuestPhotoUpload() {
+    const cfg = DATA.guestUpload || {};
+    const noticeEl = document.getElementById("guestUploadNotice");
+    const nameInput = document.getElementById("guestPhotoName");
+    const fileInput = document.getElementById("guestPhotoInput");
+    const pickBtn = document.getElementById("guestPhotoPickBtn");
+    const albumWrap = document.getElementById("sharedAlbumWrap");
+    const albumLink = document.getElementById("sharedAlbumLink");
+    const statusEl = document.getElementById("guestPhotoStatus");
+    const gridEl = document.getElementById("guestPhotoGrid");
+
+    if (!fileInput || !pickBtn || !gridEl) return;
+
+    if (cfg.notice && noticeEl) noticeEl.textContent = cfg.notice;
+    if (cfg.sharedAlbumUrl && albumWrap && albumLink) {
+      albumWrap.style.display = "block";
+      albumLink.href = cfg.sharedAlbumUrl;
+    }
+
+    const DB_NAME = "wedding_guest_snaps_20270327";
+    const STORE_NAME = "photos";
+    let memoryFallback = [];
+
+    function openSnapDb() {
+      return new Promise((resolve, reject) => {
+        if (!("indexedDB" in window)) {
+          reject(new Error("no-idb"));
+          return;
+        }
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: "id" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadPhotos() {
+      try {
+        const db = await openSnapDb();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readonly");
+          const req = tx.objectStore(STORE_NAME).getAll();
+          req.onsuccess = () => resolve((req.result || []).sort((a, b) => b.createdAt - a.createdAt));
+          req.onerror = () => reject(req.error);
+        });
+      } catch {
+        return [...memoryFallback];
+      }
+    }
+
+    async function savePhoto(entry) {
+      try {
+        const db = await openSnapDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).put(entry);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch {
+        memoryFallback.unshift(entry);
+      }
+    }
+
+    async function deletePhoto(id) {
+      try {
+        const db = await openSnapDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch {
+        memoryFallback = memoryFallback.filter((p) => p.id !== id);
+      }
+    }
+
+    function compressImageToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("read-failed"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("img-failed"));
+          img.onload = () => {
+            const maxDim = 1280;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width >= height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", 0.82));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function renderUploadedPhotos() {
+      const photos = await loadPhotos();
+      gridEl.innerHTML = "";
+      if (!photos.length) {
+        statusEl.textContent = "아직 올라온 사진이 없습니다. 첫 사진을 남겨보세요!";
+        return;
+      }
+
+      statusEl.textContent = `지금까지 ${photos.length}장의 사진이 담겼습니다. (터치해 크게 보기)`;
+      const lightboxItems = photos.map((p) => ({
+        src: p.dataUrl,
+        caption: p.author ? `${p.author}님이 올린 사진` : "하객 스냅 사진"
+      }));
+
+      photos.forEach((p, idx) => {
+        const tile = document.createElement("div");
+        tile.className = "guest-photo-tile";
+
+        const img = document.createElement("img");
+        img.src = p.dataUrl;
+        img.alt = p.author ? `${p.author}님의 사진` : "하객 업로드 사진";
+        img.addEventListener("click", () => openLightbox(lightboxItems, idx));
+        tile.appendChild(img);
+
+        if (p.author) {
+          const badge = document.createElement("span");
+          badge.className = "guest-photo-author";
+          badge.textContent = p.author;
+          tile.appendChild(badge);
+        }
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "guest-photo-del";
+        delBtn.setAttribute("aria-label", "사진 삭제");
+        delBtn.textContent = "×";
+        delBtn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          await deletePhoto(p.id);
+          await renderUploadedPhotos();
+          showToast("올린 사진을 삭제했습니다.");
+        });
+        tile.appendChild(delBtn);
+
+        gridEl.appendChild(tile);
+      });
+    }
+
+    pickBtn.addEventListener("click", () => fileInput.click());
+
+    fileInput.addEventListener("change", async () => {
+      const files = Array.from(fileInput.files || []).filter((f) => f.type.startsWith("image/"));
+      if (!files.length) return;
+
+      const author = nameInput.value.trim();
+      pickBtn.disabled = true;
+      pickBtn.textContent = "사진 담는 중...";
+
+      let added = 0;
+      for (let i = 0; i < files.length; i++) {
+        try {
+          const dataUrl = await compressImageToDataUrl(files[i]);
+          const entry = {
+            id: `snap-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+            author,
+            fileName: files[i].name,
+            dataUrl,
+            createdAt: Date.now() + i
+          };
+          await savePhoto(entry);
+          added++;
+
+          if (cfg.uploadEndpoint) {
+            fetch(cfg.uploadEndpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(entry)
+            }).catch(() => {});
+          }
+        } catch {
+          // Skip unreadable image file
+        }
+      }
+
+      fileInput.value = "";
+      pickBtn.disabled = false;
+      pickBtn.textContent = "사진 선택해서 올리기";
+      await renderUploadedPhotos();
+      if (added > 0) {
+        showToast(`${added}장의 사진이 올라갔습니다!`);
+      } else {
+        showToast("사진을 불러오지 못했습니다. 다른 이미지로 시도해주세요.");
+      }
+    });
+
+    renderUploadedPhotos();
   }
 
   /* ---------- Accounts Accordion ---------- */
@@ -430,7 +723,7 @@
         const d = JSON.parse(raw);
         box.classList.add("visible");
         box.innerHTML = `<strong>전달 완료 (${d.side} · ${d.name})</strong><br />${d.attend} · ${d.count} · ${d.meal}` +
-          (d.charter ? `<br />서울 전세버스: 탑승 희망${d.charterNote ? ` (${d.charterNote})` : ""}` : "");
+          (d.charter ? `<br />서울/경기 왕복 전세버스: 탑승 희망${d.charterNote ? ` (${d.charterNote})` : ""}` : "");
       } catch {
         box.classList.remove("visible");
       }
@@ -517,6 +810,11 @@
     function startIntro() {
       // Never interrupt if video is currently playing or already finished
       if (state !== "idle") return;
+
+      // Start wedding BGM smoothly from this user gesture unless user explicitly paused
+      if (typeof window.__startWeddingBgm === "function") {
+        window.__startWeddingBgm();
+      }
 
       if (DATA.introVideoUrl && introVideo) {
         state = "playing";
@@ -630,12 +928,14 @@
     });
   }
 
-  /* ---------- BGM Player ---------- */
+  /* ---------- Rock-Solid BGM Player (MP3 Audio + Auto Gesture Start + WebAudio Fallback) ---------- */
   function initBgmPlayer() {
     const btn = document.getElementById("bgmToggleBtn");
     const label = document.getElementById("bgmLabel");
+    const audioEl = document.getElementById("bgmAudio");
     let isPlaying = false;
-    let audioEl = null;
+    let userPausedBgm = false;
+    let useSynthFallback = !DATA.bgmAudioUrl || !audioEl;
     let audioCtx = null;
     let synthTimer = null;
 
@@ -647,16 +947,34 @@
     ];
     let step = 0;
 
+    function syncBgmUi(playing) {
+      isPlaying = playing;
+      btn?.classList.toggle("playing", playing);
+      if (label) label.textContent = playing ? "ON" : "BGM";
+    }
+
+    if (audioEl && DATA.bgmAudioUrl) {
+      audioEl.src = DATA.bgmAudioUrl;
+      audioEl.volume = 0.65;
+      audioEl.loop = true;
+
+      audioEl.addEventListener("play", () => syncBgmUi(true));
+      audioEl.addEventListener("pause", () => syncBgmUi(false));
+      audioEl.addEventListener("error", () => {
+        useSynthFallback = true;
+      });
+    }
+
     function playSoftNote(freq) {
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-      osc.type = "sine";
+      osc.type = "triangle";
       osc.frequency.setValueAtTime(freq, now);
 
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.045, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + 0.05);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
 
       osc.connect(gain);
@@ -675,49 +993,76 @@
       if (audioCtx.state === "suspended") audioCtx.resume();
       playSoftNote(melody[step % melody.length]);
       step++;
+      clearInterval(synthTimer);
       synthTimer = setInterval(() => {
         playSoftNote(melody[step % melody.length]);
         step++;
       }, 650);
+      syncBgmUi(true);
       return true;
     }
 
     function stopSynth() {
       clearInterval(synthTimer);
       synthTimer = null;
+      syncBgmUi(false);
     }
 
-    btn.addEventListener("click", async () => {
-      if (DATA.bgmAudioUrl) {
-        if (!audioEl) {
-          audioEl = new Audio(DATA.bgmAudioUrl);
-          audioEl.loop = true;
-        }
-        if (isPlaying) {
-          audioEl.pause();
-          isPlaying = false;
-        } else {
-          try {
-            await audioEl.play();
-            isPlaying = true;
-          } catch {
-            showToast("음악 재생에 실패했습니다.");
+    async function playBgm(showMessage) {
+      if (!useSynthFallback && audioEl) {
+        try {
+          if (audioEl.readyState === 0) audioEl.load();
+          await audioEl.play();
+          syncBgmUi(true);
+          if (showMessage) showToast(`${DATA.bgmTitle} 재생 중`);
+          return true;
+        } catch {
+          // If MP3 failed after user clicked toggle directly, gracefully fall back to synth
+          if (showMessage && startSynth()) {
+            showToast("샘플 피아노 BGM 재생 중");
+            return true;
           }
+          return false;
         }
       } else {
-        if (isPlaying) {
-          stopSynth();
-          isPlaying = false;
-        } else {
-          if (startSynth()) {
-            isPlaying = true;
-            showToast(`${DATA.bgmTitle} 재생 중`);
-          }
+        if (startSynth()) {
+          if (showMessage) showToast(`${DATA.bgmTitle} 재생 중`);
+          return true;
+        }
+        return false;
+      }
+    }
+
+    function pauseBgm() {
+      if (!useSynthFallback && audioEl) {
+        audioEl.pause();
+      }
+      stopSynth();
+      syncBgmUi(false);
+    }
+
+    window.__startWeddingBgm = () => {
+      if (isPlaying || userPausedBgm) return;
+      playBgm(false);
+    };
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && isPlaying) {
+        pauseBgm();
+      }
+    });
+
+    btn.addEventListener("click", async () => {
+      if (isPlaying) {
+        userPausedBgm = true;
+        pauseBgm();
+      } else {
+        userPausedBgm = false;
+        const ok = await playBgm(true);
+        if (!ok) {
+          showToast("브라우저 오디오 재생을 시작할 수 없습니다.");
         }
       }
-
-      btn.classList.toggle("playing", isPlaying);
-      label.textContent = isPlaying ? "ON" : "BGM";
     });
   }
 
@@ -763,24 +1108,14 @@
     });
   }
 
-  /* ---------- Scroll Reveal, Gallery Stagger, Progress & Parallax ---------- */
+  /* ---------- Smooth Native Document Scroll Reveal & GPU Progress Bar ---------- */
   function initScrollReveal() {
-    const scroller = document.querySelector(".invitation-shell");
     const revealEls = document.querySelectorAll(".reveal");
-    const galleryItems = document.querySelectorAll(".gallery-item");
     const progressEl = document.getElementById("scrollProgress");
-    const heroPhotoEl = document.getElementById("heroPhoto");
     const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (!scroller) return;
-
-    if (!reducedMotion) {
-      scroller.classList.add("snap-down");
-    }
 
     if (!("IntersectionObserver" in window) || reducedMotion) {
       revealEls.forEach((el) => el.classList.add("is-visible"));
-      galleryItems.forEach((el) => el.classList.add("is-visible"));
     } else {
       const io = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
@@ -789,75 +1124,38 @@
             io.unobserve(entry.target);
           }
         });
-      }, { root: scroller, threshold: 0.12, rootMargin: "0px 0px -36px 0px" });
+      }, { root: null, threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
 
       revealEls.forEach((el) => io.observe(el));
-      galleryItems.forEach((el, idx) => {
-        el.style.transitionDelay = `${idx * 90}ms`;
-        io.observe(el);
-      });
     }
 
-    let touchStartY = 0;
-    let lastScrollY = scroller.scrollTop || 0;
     let ticking = false;
-
-    function setSnapDown(enabled) {
-      if (reducedMotion) return;
-      const anyModalOpen = document.querySelector(".modal-backdrop.open, .lightbox.open");
-      if (anyModalOpen) return;
-      scroller.classList.toggle("snap-down", enabled);
+    function updateProgress() {
+      ticking = false;
+      if (!progressEl) return;
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const ratio = Math.max(0, Math.min(1, scrollY / maxScroll));
+      progressEl.style.transform = `scaleX(${ratio})`;
     }
 
-    scroller.addEventListener("wheel", (e) => {
-      if (e.deltaY > 2) setSnapDown(true);
-      else if (e.deltaY < -2) setSnapDown(false);
-    }, { passive: true });
-
-    scroller.addEventListener("touchstart", (e) => {
-      touchStartY = e.touches[0].clientY;
-    }, { passive: true });
-
-    scroller.addEventListener("touchmove", (e) => {
-      const dy = e.touches[0].clientY - touchStartY;
-      // Swiping finger up (dy < 0) scrolls down; swiping finger down (dy > 0) scrolls up
-      if (dy < -6) {
-        setSnapDown(true);
-      } else if (dy > 6) {
-        setSnapDown(false);
+    window.addEventListener("scroll", () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(updateProgress);
       }
     }, { passive: true });
-
-    function onScroll() {
-      if (ticking) return;
-      ticking = true;
-      window.requestAnimationFrame(() => {
-        const scrollY = scroller.scrollTop || 0;
-        const delta = scrollY - lastScrollY;
-        if (delta > 3) setSnapDown(true);
-        else if (delta < -3) setSnapDown(false);
-        lastScrollY = scrollY;
-
-        const maxScroll = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
-        if (progressEl) {
-          progressEl.style.width = `${Math.min(100, (scrollY / maxScroll) * 100)}%`;
-        }
-        if (heroPhotoEl && !reducedMotion && scrollY < 720) {
-          heroPhotoEl.style.transform = `translate3d(0, ${Math.round(scrollY * 0.14)}px, 0) scale(1.03)`;
-        }
-        ticking = false;
-      });
-    }
-
-    scroller.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
+    window.addEventListener("resize", updateProgress, { passive: true });
+    updateProgress();
   }
 
   /* ---------- Boot ---------- */
   populateContent();
   renderCalendar();
   startCountdown();
+  renderGalleryTabs();
   renderGallery();
+  initGuestPhotoUpload();
   initLightbox();
   renderAccounts();
   initModals();
