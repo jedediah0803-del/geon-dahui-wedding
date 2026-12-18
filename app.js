@@ -789,7 +789,7 @@
     stage.classList.add("immersive");
     document.body.classList.add("intro-running");
 
-    // "playing-envelope" | "needs-tap-envelope" | "waiting-tap" | "playing-bloom" | "done"
+    // "playing-envelope" | "animated-print" | "waiting-tap" | "playing-bloom" | "done"
     let phase = "playing-envelope";
     let settled = false;
     let loadWatchdog = null;
@@ -867,7 +867,7 @@
       if (!settled) finishIntro();
     }
     function skipWithEscape(e) {
-      if (e.key === "Escape" && envelopeVideo.ended) fallbackToHero();
+      if (e.key === "Escape" && (phase === "waiting-tap" || phase === "playing-bloom")) fallbackToHero();
     }
     document.addEventListener("keydown", skipWithEscape);
 
@@ -880,7 +880,7 @@
     bloomVideo.addEventListener("loadeddata", preparePrint);
 
     function startBloom() {
-      if (phase !== "waiting-tap" || settled || !envelopeVideo.ended) return;
+      if (phase !== "waiting-tap" || settled) return;
       if (bloomVideo.error) return fallbackToHero();
       phase = "playing-bloom";
       stopWaiting();
@@ -903,7 +903,7 @@
 
     let pointerBeganBeforeEnd = false;
     heroFrame.addEventListener("pointerdown", () => {
-      pointerBeganBeforeEnd = !envelopeVideo.ended;
+      pointerBeganBeforeEnd = phase !== "waiting-tap";
     });
     function handleIntroTap(e) {
       if (settled) return;
@@ -915,35 +915,54 @@
         return;
       }
 
-      if (phase === "needs-tap-envelope") {
-        phase = "playing-envelope";
-        stopWaiting();
-        loadWatchdog = setTimeout(fallbackToHero, 12000);
-        envelopeVideo.play().catch(fallbackToHero);
-      } else if (phase === "waiting-tap" && (e.detail === 0 || !pointerBeganBeforeEnd)) {
+      if (phase === "waiting-tap" && (e.detail === 0 || !pointerBeganBeforeEnd)) {
         startBloom();
       }
     }
 
-    envelopeVideo.addEventListener("error", fallbackToHero);
+    // Keep the same envelope sequence when inline video cannot start.
+    function showAnimatedPrint() {
+      if (settled || phase !== "playing-envelope") return;
+      phase = "animated-print";
+      clearWatchdog();
+      envelopeVideo.removeAttribute("autoplay");
+      envelopeVideo.pause();
+      const print = new Image();
+      print.alt = "";
+      print.className = "hero-intro-video is-envelope";
+      print.style.objectPosition = "center";
+      print.onload = () => {
+        if (settled || phase !== "animated-print") return;
+        clearWatchdog();
+        envelopeVideo.after(print);
+        envelopeVideo.style.visibility = "hidden";
+        preloadBloom();
+        loadWatchdog = setTimeout(waitForBloomTap, 3250);
+      };
+      print.onerror = fallbackToHero;
+      loadWatchdog = setTimeout(fallbackToHero, 12000);
+      print.src = "assets/videos/envelope-once.webp";
+    }
+    envelopeVideo.addEventListener("error", showAnimatedPrint);
     bloomVideo.addEventListener("error", () => {
       if (phase === "playing-bloom") fallbackToHero();
     });
     // Avoid trapping visitors in an unusable player on a stalled connection.
     for (const video of [envelopeVideo,bloomVideo]) {
       video.addEventListener("waiting", () => {
-        if (video.paused || video.ended || settled) return;
+        if (video.paused || video.ended || settled || phase === "animated-print") return;
         clearWatchdog();
-        loadWatchdog = setTimeout(fallbackToHero, 18000);
+        loadWatchdog = setTimeout(video === envelopeVideo && !video.currentTime ? showAnimatedPrint : fallbackToHero, 12000);
       });
-      video.addEventListener("playing", clearWatchdog);
+      video.addEventListener("playing", () => {
+        if (video === envelopeVideo && phase === "animated-print") return video.pause();
+        clearWatchdog();
+        if (video === envelopeVideo) preloadBloom();
+      });
     }
 
 
-    envelopeVideo.addEventListener("playing", () => { clearWatchdog(); preloadBloom(); }, { once: true });
-
     function awaitGesture() {
-      stage.querySelector(".touch-invite span").textContent = phase === "waiting-tap" ? "두 사람의 봄 열기" : "터치해서 영상 재생";
       heroFrame.classList.add("intro-interactive");
       heroFrame.setAttribute("role","button");
       heroFrame.tabIndex = 0;
@@ -962,13 +981,15 @@
     }
 
     function waitForBloomTap() {
-      if (settled || phase !== "playing-envelope") return;
+      if (settled || !["playing-envelope","animated-print"].includes(phase)) return;
       clearWatchdog();
       phase = "waiting-tap";
       preparePrint();
       awaitGesture();
     }
-    envelopeVideo.addEventListener("ended", waitForBloomTap);
+    envelopeVideo.addEventListener("ended", () => {
+      if (phase === "playing-envelope") waitForBloomTap();
+    });
 
     bloomVideo.addEventListener("ended", () => {
       cleanupToHero();
@@ -976,28 +997,19 @@
 
     document.addEventListener("click", handleIntroTap);
 
-    // If a slow connection stalls the intro, keep the invitation usable.
-    loadWatchdog = setTimeout(() => {
-      if (phase === "playing-envelope" && !settled) {
-        fallbackToHero();
-      }
-    }, 15000);
-
-    // Native autoplay may have started before the deferred script loaded.
-    if (!envelopeVideo.paused || envelopeVideo.ended) preloadBloom();
     if (envelopeVideo.ended) {
+      preloadBloom();
       waitForBloomTap();
-    } else if (envelopeVideo.paused) {
-      const autoPromise = envelopeVideo.play();
-      if (autoPromise && typeof autoPromise.catch === "function") {
-        autoPromise.catch(() => {
-          if (!settled && phase === "playing-envelope") {
-            clearWatchdog();
-            phase = "needs-tap-envelope";
-            awaitGesture();
-          }
-        });
-      }
+    } else if (envelopeVideo.error) {
+      showAnimatedPrint();
+    } else if (!envelopeVideo.paused) {
+      if (!envelopeVideo.currentTime) loadWatchdog = setTimeout(showAnimatedPrint, 10000);
+      preloadBloom();
+    } else {
+      loadWatchdog = setTimeout(showAnimatedPrint, 10000);
+      envelopeVideo.play().catch(() => {
+        if (envelopeVideo.paused && !envelopeVideo.ended) showAnimatedPrint();
+      });
     }
   }
 
