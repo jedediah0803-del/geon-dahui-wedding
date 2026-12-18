@@ -1,4 +1,4 @@
-/* The invitation is set on one axis, with the portrait between text and family. */
+/* The invitation is set on one axis, with the family names above the portrait. */
 #greetingSection .greeting-quote,
 #greetingSection .greeting-body {text-align:center;white-space:pre-line}
 #greetingSection .greeting-quote {margin:0 0 clamp(12px,2.2svh,24px);line-height:1.55}
@@ -6,12 +6,25 @@
 #greetingSection .greeting-body p {margin:0}
 #greetingSection .editorial-bridge {
   display:block;width:100%;max-width:356px;
-  margin:clamp(22px,6vw,32px) auto;
+  margin:clamp(20px,3svh,30px) auto 0;
 }
 #greetingSection .editorial-bridge img {
   height:auto;aspect-ratio:4/5;object-fit:cover;object-position:50% 59%;
 }
-#greetingSection .family-row {line-height:1.95}
+#greetingSection .family-editorial {margin-top:clamp(18px,2.8svh,28px)}
+#greetingSection .family-editorial::before {
+  content:"";display:block;width:28px;height:1px;background:#c8bcb0;
+  margin:0 auto clamp(14px,2.1svh,20px);
+}
+#greetingSection .family-row {
+  display:grid;grid-template-columns:7em 3em 3.6em;justify-content:center;
+  column-gap:clamp(6px,2.2vw,10px);align-items:baseline;
+  font-size:clamp(15px,4.25vw,17px);line-height:1.9;
+}
+#greetingSection .parents {font-size:inherit;letter-spacing:.015em}
+#greetingSection .relation {margin:0;font-size:.88em;color:var(--text-muted)}
+#greetingSection .child-name {font-size:1.14em;font-weight:600;letter-spacing:.04em}
+#greetingSection #groomChild {letter-spacing:.34em;text-indent:.34em}
 #calendarSection .section-header {margin:0 0 12px}
 #calendarSection .section-title {font-size:16px;letter-spacing:.1em}
 .calendar-date-num {font-size:clamp(42px,6.6svh,60px);font-variant-numeric:lining-nums tabular-nums;letter-spacing:0}
