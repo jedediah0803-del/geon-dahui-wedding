@@ -801,7 +801,27 @@
       loadWatchdog = null;
     }
 
+    const scene = stage.querySelector(".intro-scene");
+    // Inner photo edges in the 834 × 1112 final envelope frame, excluding the paper.
+    function placePrint() {
+      const {width, height, top, left} = envelopeVideo.getBoundingClientRect();
+      const bounds = scene.getBoundingClientRect();
+      const fit = getComputedStyle(envelopeVideo).objectFit === "contain" ? Math.min : Math.max;
+      const scale = fit(width / 834, height / 1112);
+      Object.assign(bloomVideo.style, {
+        left: (left - bounds.left + width / 2 - 287.5 * scale) + "px",
+        top: (top - bounds.top + height / 2 - 378 * scale) + "px",
+        width: (551 * scale) + "px",
+        height: (731 * scale) + "px"
+      });
+    }
+    const observer = new ResizeObserver(placePrint);
+    observer.observe(scene);
+    observer.observe(envelopeVideo);
+
     function finishIntro() {
+      if (settled) return;
+      observer.disconnect();
       settled = true;
       phase = "done";
       clearWatchdog();
@@ -821,8 +841,24 @@
       if (settled) return;
       phase = "landing";
       clearWatchdog();
-      bloomVideo.classList.remove("visible");
-      setTimeout(finishIntro, 440);
+      observer.disconnect();
+      const print = bloomVideo.getBoundingClientRect();
+      const cover = heroFrame.getBoundingClientRect();
+      const origin = scene.getBoundingClientRect();
+      if (!scene.animate || !print.width || !print.height) return finishIntro();
+      // Carry the paper and the photo together until only the cover remains.
+      const sx = cover.width / print.width, sy = cover.height / print.height;
+      const x = cover.left - origin.left - (print.left - origin.left) * sx;
+      const y = cover.top - origin.top - (print.top - origin.top) * sy;
+      stage.classList.add("landing");
+      const move = scene.animate([
+        {transform:"none"},
+        {transform:"translate("+x+"px,"+y+"px) scale("+sx+","+sy+")"}
+      ], {duration:1050, easing:"cubic-bezier(.4,0,.16,1)",fill:"forwards"});
+      move.onfinish = () => {
+        if (settled) return;
+        stage.animate([{opacity:1},{opacity:0}],{duration:420,fill:"forwards"}).onfinish = finishIntro;
+      };
     }
 
     function fallbackToHero() {
@@ -833,8 +869,14 @@
     }
     document.addEventListener("keydown", skipWithEscape);
 
-    // The second clip starts with a 2.8% larger print, 12px right and 14px down.
-    // Match its frame while waiting so a tap only starts playback, with no seek.
+    // Blend the paused opening frame into the print before the tap cue appears.
+    function preparePrint() {
+      if (phase !== "waiting-tap" || bloomVideo.readyState < 2) return;
+      placePrint();
+      bloomVideo.classList.add("visible");
+    }
+    bloomVideo.addEventListener("loadeddata", preparePrint);
+
     function startBloom() {
       if (phase !== "waiting-tap" || settled || !envelopeVideo.ended) return;
       if (bloomVideo.error) return fallbackToHero();
@@ -846,7 +888,7 @@
       function firstFrame() {
         if (settled || phase !== "playing-bloom") return;
         clearWatchdog();
-        stage.classList.add("blooming");
+        placePrint();
         bloomVideo.classList.add("visible");
       }
       if (bloomVideo.requestVideoFrameCallback) {
@@ -920,6 +962,7 @@
     envelopeVideo.addEventListener("ended", () => {
       if (settled || phase === "playing-bloom") return;
       phase = "waiting-tap";
+      preparePrint();
       awaitGesture();
     });
 
