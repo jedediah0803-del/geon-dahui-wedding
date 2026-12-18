@@ -27,8 +27,8 @@ html:has(body.intro-running),body.intro-running {overflow:hidden;overscroll-beha
 }
 
 #gallerySection {
-  --photo-height:min(72svh,151vw,650px);
-  padding:34px 0 20px;
+  --photo-height:min(140vw,602px);
+  padding:54px 0 32px;
 }
 #gallerySection .section-header {
   margin:0 var(--gutter) 15px;display:flex;align-items:center;justify-content:space-between;
@@ -43,8 +43,8 @@ html:has(body.intro-running),body.intro-running {overflow:hidden;overscroll-beha
 }
 #showAlbum[aria-expanded=true]::before {background:none;border:1px solid;width:10px}
 #gallerySection .filmstrip {height:var(--photo-height);margin:0}
-#gallerySection .filmstrip button {min-width:0}
-#gallerySection .filmstrip img {object-fit:cover;object-position:50% 44%}
+#gallerySection .filmstrip button {min-width:0;position:relative;height:100%}
+#gallerySection .filmstrip img {position:absolute;inset:0;object-fit:cover;object-position:50% 44%}
 #gallerySection .filmstrip img.wide-print {object-fit:contain}
 #gallerySection .pager {margin-top:8px}
 #gallerySection [hidden] {display:none}
@@ -56,10 +56,6 @@ html:has(body.intro-running),body.intro-running {overflow:hidden;overscroll-beha
 }
 .album-grid button {border:0;padding:0;cursor:zoom-in;aspect-ratio:4/5;overflow:hidden;background:#f4f3f1}
 .album-grid img {width:100%;height:100%;object-fit:cover;object-position:50% 40%;-webkit-touch-callout:none;user-select:none}
-@media(max-height:685px) {
-  #gallerySection {--photo-height:calc(100svh - 155px);padding-block:26px 14px}
-  #gallerySection .section-header {margin-bottom:12px}
-}
 @media(prefers-reduced-motion:reduce) {
   .intro-interactive .touch-invite .shine {animation:none}
 }

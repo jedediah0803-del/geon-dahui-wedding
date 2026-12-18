@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f2e6d3" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>강건 · 김다희 결혼식에 초대합니다</title>
 
   <!-- Open Graph (카카오톡 / 문자 공유 미리보기) -->
@@ -17,21 +21,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
-  <link rel="stylesheet" href="styles.css?v=31" />
-  <link rel="stylesheet" href="edition.css?v=31" />
+  <link rel="stylesheet" href="styles.css?v=33" />
+  <link rel="stylesheet" href="edition.css?v=33" />
   <noscript><style>#introStage {display:none}</style></noscript>
 
   <!-- KakaoTalk JS SDK -->
   <script defer src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js" crossorigin="anonymous"></script>
-  <link rel="stylesheet" href="layout30.css?v=31">
-  <link rel="stylesheet" href="film30.css?v=32">
-  <link rel="stylesheet" href="forms30.css?v=32">
-  <link rel="stylesheet" href="letters.css?v=31">
+  <link rel="stylesheet" href="layout30.css?v=33">
+  <link rel="stylesheet" href="film30.css?v=33">
+  <link rel="stylesheet" href="forms30.css?v=33">
+  <link rel="stylesheet" href="letters.css?v=33">
 </head>
 <body>
-  <!-- 상단 스크롤 진행 바 -->
-  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
-
   <!-- 미니멀 플로팅 BGM 버튼 (우측 상단) -->
   <button class="bgm-float-btn" id="bgmToggleBtn" type="button" aria-label="배경음악 재생 또는 정지">
     <span class="bgm-bars" aria-hidden="true"><span></span><span></span><span></span></span>
@@ -301,6 +302,7 @@
       <figure class="closing-photo">
         <img src="assets/images/wedding-02.jpg" loading="lazy" alt="햇살 속에서 이마를 맞댄 두 사람">
       </figure>
+      <p class="closing-words">우리의 봄에 와 주셔서<br>고맙습니다.</p>
       <div class="share-buttons">
         <button type="button" class="btn-kakao" id="kakaoShareBtn">청첩장 공유하기</button>
         <button type="button" class="btn-hairline btn-full" id="copyLinkBtn">링크 복사</button>
@@ -409,7 +411,7 @@
   <!-- 토스트 알림 -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script defer src="data.js?v=31"></script>
-  <script defer src="app.js?v=32"></script>
+  <script defer src="data.js?v=33"></script>
+  <script defer src="app.js?v=33"></script>
 </body>
 </html>

@@ -631,7 +631,9 @@
         if (e.target === bd) closeModal(bd);
       });
 
-      // Prevent background iOS Safari scroll bleed on backdrop & modal-sheet edges
+      // Modern browsers contain sheet overscroll natively, even during a quick reversal.
+      if (window.CSS?.supports("overscroll-behavior-y", "contain")) return;
+      // Prevent background iOS Safari scroll bleed on older devices.
       let sheetTouchStartY = 0;
       bd.addEventListener("touchstart", (e) => {
         sheetTouchStartY = e.touches[0].clientY;
@@ -649,6 +651,7 @@
           return;
         }
         const dy = e.touches[0].clientY - sheetTouchStartY;
+        sheetTouchStartY = e.touches[0].clientY;
         const atTop = sheet.scrollTop <= 0 && dy > 0;
         const atBottom = sheet.scrollTop + sheet.clientHeight >= sheet.scrollHeight - 1 && dy < 0;
         if (atTop || atBottom) {
@@ -746,6 +749,7 @@
     const introCfg = DATA.heroIntro || {};
     const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     function signalCover() {
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content","#ffffff");
       document.body.classList.remove("intro-running");
       requestAnimationFrame(() => window.dispatchEvent(new Event("coverready")));
     }
@@ -1344,47 +1348,6 @@
     });
   }
 
-  /* ---------- Smooth Native Document Scroll Reveal & GPU Progress Bar ---------- */
-  function initScrollReveal() {
-    const revealEls = document.querySelectorAll(".reveal");
-    const progressEl = document.getElementById("scrollProgress");
-    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (!("IntersectionObserver" in window) || reducedMotion) {
-      revealEls.forEach((el) => el.classList.add("is-visible"));
-    } else {
-      const io = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            io.unobserve(entry.target);
-          }
-        });
-      }, { root: null, threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
-
-      revealEls.forEach((el) => io.observe(el));
-    }
-
-    let ticking = false;
-    function updateProgress() {
-      ticking = false;
-      if (!progressEl) return;
-      const scrollY = window.scrollY || window.pageYOffset || 0;
-      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const ratio = Math.max(0, Math.min(1, scrollY / maxScroll));
-      progressEl.style.transform = `scaleX(${ratio})`;
-    }
-
-    window.addEventListener("scroll", () => {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(updateProgress);
-      }
-    }, { passive: true });
-    window.addEventListener("resize", updateProgress, { passive: true });
-    updateProgress();
-  }
-
   /* ---------- Boot ---------- */
   populateContent();
   renderCalendar();
@@ -1399,6 +1362,5 @@
   initGuestbook();
   initBgmPlayer();
   initSharingAndButtons();
-  initScrollReveal();
   initHeroVideoIntro();
 })();

@@ -232,7 +232,7 @@ window.WEDDING_DATA = {
   // 오프닝 2단계 무음 영상 (1: 봉투 자동재생 -> 터치 -> 2: 개화 -> 메인 사진 전환)
   heroIntro: {
     envelopeVideoUrl: "assets/videos/envelope-v2-silent.mp4?v=29",
-    bloomVideoUrl: "assets/videos/bloom-silent.mp4?v=27"
+    bloomVideoUrl: "assets/videos/bloom-silent.mp4?v=33"
   },
   kakaoJsKey: "",
   bgmAudioUrl: "assets/bgm.mp3?v=29",
