@@ -2,7 +2,7 @@ window.WEDDING_DATA = {
   meta: {
     title: "강건 ♥ 김다희 결혼식에 초대합니다",
     description: "2027년 3월 27일 토요일 오후 2시 40분 · 엠비씨컨벤션 진주 3관",
-    ogImage: "assets/images/wedding-05.jpg"
+    ogImage: "assets/images/garden-cover.jpg"
   },
   couple: {
     groom: {
@@ -69,7 +69,7 @@ window.WEDDING_DATA = {
     }
   },
   photos: {
-    hero: "assets/images/wedding-05.jpg",
+    hero: "assets/images/garden-cover.jpg",
     bridge: "assets/images/wedding-06.jpg",
     welcome: "assets/images/wedding-03.jpg",
     interlude: {
@@ -232,7 +232,7 @@ window.WEDDING_DATA = {
   // 오프닝 2단계 무음 영상 (1: 봉투 자동재생 -> 터치 -> 2: 개화 -> 메인 사진 전환)
   heroIntro: {
     envelopeVideoUrl: "assets/videos/envelope-v2-silent.mp4?v=29",
-    bloomVideoUrl: "assets/videos/bloom-silent.mp4?v=34"
+    bloomVideoUrl: "assets/videos/bloom-silent.mp4?v=35"
   },
   kakaoJsKey: "",
   bgmAudioUrl: "assets/bgm.mp3?v=29",

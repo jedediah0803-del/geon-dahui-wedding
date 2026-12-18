@@ -749,7 +749,7 @@
     const introCfg = DATA.heroIntro || {};
     const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     function signalCover() {
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content","#ffffff");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content","#fdfbf7");
       document.body.classList.remove("intro-running");
       requestAnimationFrame(() => window.dispatchEvent(new Event("coverready")));
     }
@@ -783,7 +783,7 @@
     });
 
     // A full-height presentation on phones. The inline photo always reserves its final space.
-    const portrait = matchMedia("(max-aspect-ratio: 4/5)");
+
     stage.classList.add("immersive");
     document.body.classList.add("intro-running");
 
@@ -811,7 +811,7 @@
       document.removeEventListener("keydown", skipWithEscape);
 
       stage.hidden = true;
-      document.body.classList.remove("cover-landing");
+      bloomVideo.classList.remove("visible");
       envelopeVideo.pause();
       bloomVideo.pause();
       signalCover();
@@ -821,25 +821,8 @@
       if (settled) return;
       phase = "landing";
       clearWatchdog();
-      const box = heroFrame.getBoundingClientRect();
-      if (!stage.classList.contains("immersive") || !stage.animate) {
-        bloomVideo.classList.add("is-faded");
-        setTimeout(finishIntro, 360);
-        return;
-      }
-      // Keep the final frame opaque until it is exactly aligned with the print.
-      // Do not let lines of type peek out behind the moving frame.
-      const printBox = stage.querySelector(".intro-film").getBoundingClientRect();
-      document.body.classList.add("cover-landing");
-      const landing = stage.animate([
-        { top: printBox.top + "px", left: printBox.left + "px", width: printBox.width + "px", height: printBox.height + "px" },
-        { top: box.top + "px", left: box.left + "px", width: box.width + "px", height: box.height + "px" }
-      ], { duration: 770, easing: "cubic-bezier(.32,0,.16,1)", fill: "forwards" });
-      landing.onfinish = () => {
-        if (settled) return;
-        document.body.classList.remove("cover-landing");
-        stage.animate([{opacity:1},{opacity:0}], {duration:480,fill:"forwards"}).onfinish = finishIntro;
-      };
+      bloomVideo.classList.remove("visible");
+      setTimeout(finishIntro, 440);
     }
 
     function fallbackToHero() {
@@ -852,22 +835,6 @@
 
     // The second clip starts with a 2.8% larger print, 12px right and 14px down.
     // Match its frame while waiting so a tap only starts playback, with no seek.
-    let aligned = false;
-    function alignPrint() {
-      if (aligned || settled || phase !== "waiting-tap" || bloomVideo.readyState < 2) return;
-      aligned = true;
-      const h = envelopeVideo.clientHeight;
-      const w = envelopeVideo.clientWidth;
-      const unit = (portrait.matches ? Math.max : Math.min)(w / 834, h / 1112);
-      envelopeVideo.animate([
-        {transform:"none",opacity:1},
-        {transform:"translate(" + 12*unit + "px," + 14*unit + "px) scale(1.029)",opacity:1,offset:0.58},
-        {transform:"translate(" + 12*unit + "px," + 14*unit + "px) scale(1.029)",opacity:0}
-      ], {duration:650,easing:"ease-in-out",fill:"forwards"}).onfinish = () => {
-        envelopeVideo.classList.add("is-hidden");
-      };
-    }
-    bloomVideo.addEventListener("loadeddata", alignPrint);
     function startBloom() {
       if (phase !== "waiting-tap" || settled || !envelopeVideo.ended) return;
       if (bloomVideo.error) return fallbackToHero();
@@ -880,7 +847,7 @@
         if (settled || phase !== "playing-bloom") return;
         clearWatchdog();
         stage.classList.add("blooming");
-        if (!aligned) envelopeVideo.classList.add("is-faded");
+        bloomVideo.classList.add("visible");
       }
       if (bloomVideo.requestVideoFrameCallback) {
         bloomVideo.requestVideoFrameCallback(firstFrame);
@@ -953,7 +920,6 @@
     envelopeVideo.addEventListener("ended", () => {
       if (settled || phase === "playing-bloom") return;
       phase = "waiting-tap";
-      alignPrint();
       awaitGesture();
     });
 
@@ -1363,5 +1329,53 @@
   initGuestbook();
   initBgmPlayer();
   initSharingAndButtons();
+  // Let the browser finish its gesture before settling a nearby section edge.
+  function initPageRest() {
+    const mobile = matchMedia("(max-width:600px) and (orientation:portrait) and (prefers-reduced-motion:no-preference)");
+    let timer, frame, touching = false, moved = false;
+    const cancel = () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      frame = 0;
+      moved = false;
+    };
+    const blocked = () => touching || !mobile.matches || document.body.matches(".intro-running,.scroll-locked") ||
+      document.querySelector("dialog[open],input:focus,textarea:focus,select:focus") || window.visualViewport?.scale > 1;
+    function rest() {
+      if (!moved || blocked()) return;
+      moved = false;
+      let delta = Infinity;
+      for (const section of document.querySelectorAll("main > *")) {
+        const top = section.getBoundingClientRect().top;
+        if (Math.abs(top) < Math.abs(delta)) delta = top;
+      }
+      if (Math.abs(delta) < 2 || Math.abs(delta) > Math.min(36,innerHeight*.045)) return;
+      const y = scrollY, start = performance.now();
+      let last = y;
+      function tick(now) {
+        if (blocked() || Math.abs(scrollY-last)>1) return cancel();
+        const t = Math.min(1,Math.max(0,(now-start)/165));
+        window.scrollTo(0,y+delta*(1-(1-t)**3));
+        last = scrollY;
+        frame = t < 1 ? requestAnimationFrame(tick) : 0;
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    const schedule = () => {clearTimeout(timer); timer = setTimeout(rest, 110)};
+    for (const name of ["pointerdown","keydown","wheel","resize"]) window.addEventListener(name,cancel,{passive:true});
+    window.addEventListener("touchstart",()=>{cancel();touching=true},{passive:true});
+    for (const name of ["touchend","touchcancel"]) window.addEventListener(name,e=>{
+      touching = e.touches.length > 0;
+      if (!touching && moved) schedule();
+    },{passive:true});
+    window.addEventListener("scroll",()=>{
+      if (frame || !mobile.matches) return;
+      moved = true;
+      clearTimeout(timer);
+      if (!touching && !("onscrollend" in document)) schedule();
+    },{passive:true});
+    document.addEventListener("scrollend",schedule);
+  }
+  initPageRest();
   initHeroVideoIntro();
 })();

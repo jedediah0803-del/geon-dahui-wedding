@@ -87,16 +87,37 @@ html:has(body.scroll-locked) {overflow:hidden}
   background:linear-gradient(180deg,white,rgba(255,255,255,.1) 16%,transparent 27%,transparent 39%,rgba(0,0,0,.53) 61%,rgba(0,0,0,.82) 94%);
 }
 .share-footer .footer-credit {margin-top:22px;letter-spacing:.09em;font-size:clamp(11px,3.2vw,13px)}
-@media(prefers-reduced-motion:no-preference) {
-  @supports (animation-timeline:view()) {
-    .section-header,.greeting-quote,.closing-words {
-      animation:paper-entry linear both;
-      animation-timeline:view();
-      animation-range:entry 0% entry 100%;
-    }
-    @keyframes paper-entry {
-      from {opacity:.6;transform:translateY(6px)}
-      to {opacity:1;transform:none}
-    }
-  }
+
+/* Warm paper, olive ink and a single dusty rose date. */
+:root {
+  --paper:#fdfbf7; --sage:#596455; --rose:#9c6663;
+  --text-primary:#34392f; --text-secondary:#504f46; --text-muted:#726e64;
+  --sunday-ink:#806e65; --divider-soft:#e3dfd6;
+  --bg-surface:var(--paper); --bg-page:#eeeae3; --bg-band:#f6f3ed;
+  --bg-pill:#f1eee7; --bg-pill-hover:#e8e5db;
+}
+.monogram,.section-title,.hero-couple-names,.greeting-quote,.calendar-date-num,
+.calendar-time-sub,.modal-title,.bgm-float-btn,.bgm-float-btn.playing,
+#letterList strong,.share-buttons .btn-kakao {color:var(--text-primary)}
+.monogram i,.hero-couple-names .name-sep,.touch-invite .shine {color:var(--rose)}
+.hero-date-top,.dday-caption strong,.touch-invite svg {color:var(--sage)}
+.cal-day.wedding-day::before {background:var(--rose)}
+.touch-invite {--ink:var(--text-primary)}
+.touch-invite span {border-color:#b7a599}
+.btn-ink {background:var(--sage);border-color:var(--sage)}
+.btn-ink:hover {background:#485343}
+.btn-hairline,.btn-hairline-sm,.nav-apps-editorial .nav-link,.copy-mini-btn {
+  border-color:#d7d3c8;color:var(--text-primary)
+}
+.invitation-shell :is(.venue-plan,.btn-hairline,.btn-hairline-sm,.nav-link),
+#guestbookForm :is(input,textarea),.filmstrip button,.share-buttons .btn-kakao,
+#rsvpModal .modal-header {background:var(--paper)}
+.share-footer .share-buttons .btn-hairline {background:transparent;color:white}
+.section,.calendar-hairline-grid {border-color:var(--divider-soft)}
+#rsvpModal .checkbox-card input {accent-color:var(--sage)}
+#rsvpModal .radio-pill input:checked + span {
+  color:var(--text-primary);background:#edf0e8;border-color:var(--sage)
+}
+.share-footer .closing-photo::after {
+  background:linear-gradient(180deg,var(--paper),#fdfbf719 16%,transparent 30%,#28281f18 40%,#22251c99 64%,#1c2119ed 98%);
 }
