@@ -132,7 +132,7 @@
           <a class="btn-hairline-sm" id="googleCalLink" href="#" target="_blank" rel="noopener noreferrer">구글 캘린더 ↗</a>
         </div>
       </div>
-      <button id="openRsvpBtn" type="button" class="btn-ink" aria-haspopup="dialog" aria-controls="rsvpModal">참석 여부 알려주기</button>
+      <button id="openRsvpBtn" type="button" class="btn-ink" aria-haspopup="dialog" aria-controls="rsvpModal">참석 인원 · 전세버스 신청</button>
     </section>
 
     <!-- 오시는 길 -->
@@ -315,11 +315,11 @@
     <p>옆으로 밀어 약도를 확인하세요.</p>
   </dialog>
 
-  <!-- 참석 여부 & 서울/경기 왕복 전세버스 통합 모달 -->
+  <!-- 참석 인원 & 서울/경기 왕복 전세버스 통합 모달 -->
   <div class="modal-backdrop" id="rsvpModal" role="dialog" aria-modal="true" aria-labelledby="rsvpModalTitle">
     <div class="modal-sheet">
       <div class="modal-header">
-        <h3 class="modal-title" id="rsvpModalTitle">참석 여부 · 왕복 전세버스 안내</h3>
+        <h3 class="modal-title" id="rsvpModalTitle">참석 인원 · 전세버스 신청</h3>
         <button type="button" class="modal-close" data-close-modal="rsvpModal" aria-label="닫기">&times;</button>
       </div>
       <p class="modal-subtitle">서울·경기에서 진주까지 왕복 전세버스를 운행합니다. 탑승을 원하시면 아래에서 함께 신청해 주세요.</p>
@@ -338,54 +338,40 @@
         </div>
 
         <div class="form-field">
-          <span class="form-label">예식 참석 여부</span>
-          <div class="radio-row">
-            <label class="radio-pill"><input type="radio" name="attend" value="참석" checked /><span>참석합니다</span></label>
-            <label class="radio-pill"><input type="radio" name="attend" value="불참" /><span>마음으로 축하</span></label>
-          </div>
-        </div>
-
-        <div class="form-row-2 form-field">
-          <div>
-            <label class="form-label" for="rsvpCount">본인 포함 인원</label>
-            <select class="input-field" id="rsvpCount">
-              <option value="1명">1명</option>
-              <option value="2명">2명</option>
-              <option value="3명">3명</option>
-              <option value="4명">4명</option>
-              <option value="기타">기타 (직접 입력)</option>
-            </select>
-          </div>
-          <div>
-            <label class="form-label" for="rsvpMeal">식사 여부</label>
-            <select class="input-field" id="rsvpMeal">
-              <option value="식사 예정">식사 예정</option>
-              <option value="식사 안 함">식사 안 함</option>
-              <option value="미정">미정</option>
-            </select>
-          </div>
+          <label class="form-label" for="rsvpCount">참석 인원 (본인 포함)</label>
+          <select class="input-field" id="rsvpCount">
+            <option value="1명">1명</option>
+            <option value="2명">2명</option>
+            <option value="3명">3명</option>
+            <option value="4명">4명</option>
+            <option value="기타">직접 입력</option>
+          </select>
         </div>
 
         <div class="form-field" id="rsvpCountCustomWrap" hidden>
-          <label class="form-label" for="rsvpCountCustom">참석 인원 (숫자 입력)</label>
+          <label class="form-label" for="rsvpCountCustom">참석 인원 직접 입력 (1~30명)</label>
           <input class="input-field" id="rsvpCountCustom" type="number" min="1" max="30" inputmode="numeric" placeholder="예: 5" />
         </div>
 
         <div class="form-field">
           <label class="checkbox-card">
             <input type="checkbox" id="rsvpCharterCheck" />
-            <span><strong>서울/경기 왕복 전세버스 탑승 희망</strong><br /><small style="color:var(--text-secondary);">왕복 출발 시간 및 탑승 장소 확정 시 연락드립니다.</small></span>
+            <span><strong>서울·경기 왕복 전세버스 신청</strong><br /><small style="color:var(--text-secondary);">출발 시간과 탑승 장소가 정해지면 연락드립니다.</small></span>
           </label>
         </div>
 
         <div id="charterSeatsWrap" hidden>
           <div class="form-field">
-            <label class="form-label" for="rsvpPhone">연락처 (왕복 전세버스 확정 안내용)</label>
+            <label class="form-label" for="rsvpPhone">연락처 (버스 안내용)</label>
             <input class="input-field" id="rsvpPhone" type="tel" placeholder="010-0000-0000" />
           </div>
           <div class="form-field">
-            <label class="form-label" for="rsvpCharterSeats">왕복 전세버스 탑승 인원 / 희망 출발 권역 (선택)</label>
-            <input class="input-field" id="rsvpCharterSeats" maxlength="80" type="text" placeholder="예: 2명 / 사당·강남·판교·수원 등 희망" />
+            <label class="form-label" for="rsvpCharterSeats">버스 탑승 인원</label>
+            <select class="input-field" id="rsvpCharterSeats"></select>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="rsvpDeparture">희망 출발 지역 (선택)</label>
+            <input class="input-field" id="rsvpDeparture" maxlength="70" type="text" placeholder="예: 사당, 강남, 판교, 수원" />
           </div>
         </div>
 
@@ -411,6 +397,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script defer src="data.js?v=39"></script>
-  <script defer src="app.js?v=43"></script>
+  <script defer src="app.js?v=44"></script>
 </body>
 </html>

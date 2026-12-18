@@ -690,31 +690,40 @@
     rsvpModal.onkeydown = event => {
       if (event.key === "Escape") closeModal(rsvpModal);
     };
+    const seats = document.getElementById("rsvpCharterSeats");
+    const departure = document.getElementById("rsvpDeparture");
+    const partySize = () => count.value === "기타" ? custom.valueAsNumber : parseInt(count.value,10);
     function sync() {
-      const attending = form.elements.attend.value === "참석";
-      count.closest(".form-field").hidden = !attending;
-      charter.closest(".form-field").hidden = !attending;
-      custom.disabled = !attending || count.value !== "기타";
+      custom.disabled = count.value !== "기타";
       custom.required = !custom.disabled;
       document.getElementById("rsvpCountCustomWrap").hidden = custom.disabled;
-      phone.disabled = !attending || !charter.checked;
-      phone.required = !phone.disabled;
-      document.getElementById("charterSeatsWrap").hidden = phone.disabled;
+      phone.disabled = seats.disabled = departure.disabled = !charter.checked;
+      phone.required = seats.required = charter.checked;
+      document.getElementById("charterSeatsWrap").hidden = !charter.checked;
+      const size = partySize();
+      if (!charter.checked || !Number.isInteger(size) || size < 1 || size > 30) {
+        seats.replaceChildren();
+      } else if (seats.options.length !== size + 1) {
+        const selected = seats.value;
+        seats.replaceChildren(new Option("선택해 주세요", ""));
+        for (let n = 1; n <= size; n++) seats.add(new Option(n + "명", String(n)));
+        seats.value = size === 1 ? "1" : Number(selected) <= size ? selected : "";
+      }
     }
     form.onchange = sync;
+    custom.oninput = sync;
     sync();
     form.onsubmit = async event => {
       event.preventDefault();
       if (submit.disabled) return;
-      const attending = form.elements.attend.value === "참석";
-      const bus = attending && charter.checked;
+      const bus = charter.checked;
       const payload = {
         side:form.elements.side.value, name:document.getElementById("rsvpName").value.trim(),
-        attend:form.elements.attend.value,
-        count:attending ? (count.value === "기타" ? Number(custom.value) : parseInt(count.value,10)) : 0,
-        meal:attending ? document.getElementById("rsvpMeal").value : "식사 안 함",
+        attend:"참석", count:partySize(),
+        // The existing private sheet requires a meal status even when no meal is requested.
+        meal:"미정",
         charter:bus, phone:bus ? phone.value.replace(/[+\s()-]/g,"") : "",
-        charterNote:bus ? document.getElementById("rsvpCharterSeats").value.trim() : ""
+        charterNote:bus ? [seats.value + "명", departure.value.trim()].filter(Boolean).join(" / ") : ""
       };
       if (!payload.name) return showToast("성함을 입력해 주세요.");
       if (bus && !/^\d{9,15}$/.test(payload.phone)) return showToast("연락처를 확인해 주세요.");
@@ -729,7 +738,7 @@
         pending = null;
         form.reset();
         closeModal(rsvpModal);
-        showToast(bus ? "참석 여부와 버스 신청을 전달했습니다." : "참석 여부를 전달했습니다.");
+        showToast(bus ? "참석 인원과 버스 신청을 전달했습니다." : "참석 인원을 전달했습니다.");
       } catch {
         showToast("접수를 확인하지 못했어요. 다시 시도해 주세요.");
       } finally {
