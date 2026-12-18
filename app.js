@@ -982,7 +982,10 @@
     if (envelopeVideo.getAttribute("src") !== introCfg.envelopeVideoUrl) {
       envelopeVideo.src = introCfg.envelopeVideoUrl;
     }
-    if (bloomVideo.getAttribute("src") !== introCfg.bloomVideoUrl) {
+    // Reserve the initial connection for the envelope.
+    function preloadBloom() {
+      if (settled || bloomVideo.hasAttribute("src")) return;
+      bloomVideo.preload = "auto";
       bloomVideo.src = introCfg.bloomVideoUrl;
     }
 
@@ -1049,9 +1052,12 @@
       stopWaiting();
       detachListeners();
 
+      preloadBloom();
+      loadWatchdog = setTimeout(fallbackToHero, 12000);
       bloomVideo.currentTime = 0;
       const playPromise = bloomVideo.play();
       Promise.resolve(playPromise).then(() => {
+        clearWatchdog();
         // Wait one animation frame after bloom playback begins so envelope fades with zero gap
         window.requestAnimationFrame(() => {
           envelopeVideo.classList.add("is-faded");
@@ -1087,7 +1093,7 @@
     bloomVideo.addEventListener("error", fallbackToHero);
 
     envelopeVideo.addEventListener("loadeddata", clearWatchdog, { once: true });
-    envelopeVideo.addEventListener("playing", clearWatchdog, { once: true });
+    envelopeVideo.addEventListener("playing", () => { clearWatchdog(); preloadBloom(); }, { once: true });
 
     function awaitGesture() {
       heroFrame.classList.add("intro-interactive");
@@ -1119,12 +1125,12 @@
 
     document.addEventListener("click", handleIntroTap);
 
-    // Watchdog: if video fails to load within 8s, reveal original hero photo cleanly
+    // If a slow connection stalls the intro, keep the invitation usable.
     loadWatchdog = setTimeout(() => {
       if (envelopeVideo.readyState === 0 && !settled) {
         fallbackToHero();
       }
-    }, 8000);
+    }, 15000);
 
     // Attempt muted autoplay immediately on page entry
     if (envelopeVideo.paused) {
