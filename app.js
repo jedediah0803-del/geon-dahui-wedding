@@ -970,10 +970,12 @@
     const heroFrame = document.getElementById("heroFrame");
     const envelopeVideo = document.getElementById("heroEnvelopeVideo");
     const bloomVideo = document.getElementById("heroBloomVideo");
+    const stage = document.getElementById("introStage");
     const introCfg = DATA.heroIntro || {};
     const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (!heroFrame || !envelopeVideo || !bloomVideo || !introCfg.envelopeVideoUrl || !introCfg.bloomVideoUrl || reducedMotion) {
+    if (!stage || !heroFrame || !envelopeVideo || !bloomVideo || !introCfg.envelopeVideoUrl || !introCfg.bloomVideoUrl || reducedMotion) {
+      if (stage) stage.hidden = true;
       envelopeVideo?.classList.add("is-hidden");
       bloomVideo?.classList.add("is-hidden");
       return;
@@ -999,6 +1001,10 @@
       v.setAttribute("webkit-playsinline", "");
     });
 
+    // A full-height presentation on phones. The inline photo always reserves its final space.
+    const portrait = matchMedia("(max-aspect-ratio: 4/5)");
+    stage.classList.toggle("immersive", scrollY < 4 && !location.hash);
+
     // "playing-envelope" | "needs-tap-envelope" | "waiting-tap" | "playing-bloom" | "done"
     let phase = "playing-envelope";
     let settled = false;
@@ -1013,37 +1019,58 @@
       loadWatchdog = null;
     }
 
-    function cleanupToHero() {
-      if (settled) return;
+    function finishIntro() {
       settled = true;
       phase = "done";
       clearWatchdog();
       detachListeners();
       stopWaiting();
+      window.removeEventListener("scroll", skipOnScroll);
+      document.removeEventListener("keydown", skipWithEscape);
+      portrait.removeEventListener("change", fallbackToHero);
+      stage.hidden = true;
+      document.body.classList.remove("cover-landing");
+      envelopeVideo.pause();
+      bloomVideo.pause();
+    }
 
-      envelopeVideo.classList.add("is-faded");
-      bloomVideo.classList.add("is-faded");
-
-      setTimeout(() => {
-        envelopeVideo.pause();
-        bloomVideo.pause();
-        envelopeVideo.classList.add("is-hidden");
-        bloomVideo.classList.add("is-hidden");
-      }, 360);
-
+    function cleanupToHero() {
+      if (settled) return;
+      phase = "landing";
+      clearWatchdog();
+      const box = heroFrame.getBoundingClientRect();
+      if (!stage.classList.contains("immersive") || !stage.animate) {
+        bloomVideo.classList.add("is-faded");
+        setTimeout(finishIntro, 360);
+        return;
+      }
+      // Keep the final frame opaque until it is exactly aligned with the print.
+      // Do not let lines of type peek out behind the moving frame.
+      document.body.classList.add("cover-landing");
+      const landing = stage.animate([
+        { top: "0px", left: "0px", width: stage.clientWidth + "px", height: stage.clientHeight + "px" },
+        { top: box.top + "px", left: box.left + "px", width: box.width + "px", height: box.height + "px" }
+      ], { duration: 820, easing: "cubic-bezier(.32,0,.16,1)", fill: "forwards" });
+      landing.onfinish = () => {
+        if (settled) return;
+        document.body.classList.remove("cover-landing");
+        stage.animate([{opacity:1},{opacity:0}], {duration:260,fill:"forwards"}).onfinish = finishIntro;
+      };
     }
 
     function fallbackToHero() {
-      if (settled) return;
-      settled = true;
-      phase = "done";
-      clearWatchdog();
-      detachListeners();
-      stopWaiting();
-      envelopeVideo.pause();
-      bloomVideo.pause();
-      envelopeVideo.classList.add("is-hidden");
-      bloomVideo.classList.add("is-hidden");
+      if (!settled) finishIntro();
+    }
+    function skipOnScroll() {
+      if (scrollY > 8) fallbackToHero();
+    }
+    function skipWithEscape(e) {
+      if (e.key === "Escape") fallbackToHero();
+    }
+    if (stage.classList.contains("immersive")) {
+      window.addEventListener("scroll", skipOnScroll, { passive: true });
+      document.addEventListener("keydown", skipWithEscape);
+      portrait.addEventListener("change", fallbackToHero);
     }
 
     function startBloom() {
@@ -1058,6 +1085,8 @@
       const playPromise = bloomVideo.play();
       Promise.resolve(playPromise).then(() => {
         clearWatchdog();
+        if (settled) return;
+        stage.classList.add("blooming");
         // Wait one animation frame after bloom playback begins so envelope fades with zero gap
         window.requestAnimationFrame(() => {
           envelopeVideo.classList.add("is-faded");
@@ -1083,6 +1112,7 @@
       if (phase === "needs-tap-envelope") {
         phase = "playing-envelope";
         stopWaiting();
+        loadWatchdog = setTimeout(fallbackToHero, 12000);
         envelopeVideo.play().catch(fallbackToHero);
       } else if (phase === "waiting-tap") {
         startBloom();
@@ -1092,7 +1122,7 @@
     envelopeVideo.addEventListener("error", fallbackToHero);
     bloomVideo.addEventListener("error", fallbackToHero);
 
-    envelopeVideo.addEventListener("loadeddata", clearWatchdog, { once: true });
+
     envelopeVideo.addEventListener("playing", () => { clearWatchdog(); preloadBloom(); }, { once: true });
 
     function awaitGesture() {
@@ -1127,7 +1157,7 @@
 
     // If a slow connection stalls the intro, keep the invitation usable.
     loadWatchdog = setTimeout(() => {
-      if (envelopeVideo.readyState === 0 && !settled) {
+      if (phase === "playing-envelope" && !settled) {
         fallbackToHero();
       }
     }, 15000);
@@ -1138,6 +1168,7 @@
       if (autoPromise && typeof autoPromise.catch === "function") {
         autoPromise.catch(() => {
           if (!settled && phase === "playing-envelope") {
+            clearWatchdog();
             phase = "needs-tap-envelope";
             awaitGesture();
           }
@@ -1425,7 +1456,13 @@
       window.Kakao.init(DATA.kakaoJsKey);
     }
 
-    document.getElementById("kakaoShareBtn").addEventListener("click", () => {
+    const shareButton = document.getElementById("kakaoShareBtn");
+    if (DATA.kakaoJsKey && window.Kakao?.isInitialized()) {
+      shareButton.textContent = "카카오톡으로 공유";
+    } else if (!navigator.share) {
+      shareButton.hidden = true;
+    }
+    shareButton.addEventListener("click", async () => {
       if (DATA.kakaoJsKey && window.Kakao && window.Kakao.isInitialized()) {
         const shareUrl = window.location.href;
         const imgUrl = new URL(DATA.meta.ogImage, window.location.href).href;
@@ -1444,11 +1481,12 @@
             }
           ]
         });
-      } else {
-        copyText(
-          window.location.href,
-          "링크가 복사되었습니다. (카카오톡 버튼 활성화: data.js에 kakaoJsKey 입력 필요)"
-        );
+      } else if (navigator.share) {
+        try {
+          await navigator.share({ title: DATA.meta.title, url: window.location.href });
+        } catch (error) {
+          if (error.name !== "AbortError") showToast("링크 복사를 이용해 주세요.");
+        }
       }
     });
   }

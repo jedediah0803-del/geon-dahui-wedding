@@ -76,8 +76,16 @@ button,input,textarea,select {font-family:var(--font-sans-kr)}
 .gallery-toolbar {justify-content:center}
 .gallery-view-btn {padding:0 15px}
 .gallery-stage-nav,.gallery-stage-counter {border-radius:0;box-shadow:none}
-.editorial-interlude {margin:0}
-.editorial-interlude img {aspect-ratio:3/4;object-position:center}
+/* Let the sky and white plinth dissolve into the paper, clear of the couple. */
+.editorial-interlude {margin: -24px 0 -18px; pointer-events:none}
+.editorial-interlude img {
+  aspect-ratio: 1106 / 1400;
+  object-position:center;
+  --wash:linear-gradient(to bottom, transparent, #0002 5%, #000a 15%, #000 27%, #000 72%, #0009 86%, transparent 100%);
+  -webkit-mask-image:var(--wash);
+  mask-image:var(--wash);
+}
+#accountsSection {border-top:0}
 .bus-rsvp-editorial,.photo-upload-card,.photo-upload-desc,.guest-photo-status {text-align:left}
 .rsvp-dual-grid {display:block}
 .rsvp-dual-item {border:0;border-top:1px solid #ddd;text-align:left;border-radius:0;padding:16px 0;background:none}
@@ -93,11 +101,30 @@ button,input,textarea,select {font-family:var(--font-sans-kr)}
 .imsg-mini-input:focus {outline:1px solid #111}
 .imsg-composer-bar:focus-within {border-color:#111}
 .imsg-send-btn {background:#181818;border-radius:0;width:42px;height:42px}
-.closing-photo {margin:0}
-.closing-photo img {width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 28%;filter:grayscale(1)}
-.share-footer {background:white;padding:34px var(--gutter) 58px}
-.footer-credit {font:500 12px var(--font-serif-en);letter-spacing:.09em}
-:focus-visible {outline:2px solid #333;outline-offset:3px}
+/* One continuous black-and-white closing portrait. */
+.share-footer {
+  isolation:isolate;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  min-height:clamp(470px,147vw,632px);
+  padding:0 var(--gutter) calc(35px + env(safe-area-inset-bottom));
+  color:white;
+  background:#171717;
+}
+.closing-photo,.closing-photo::after {position:absolute;inset:0;margin:0}
+.closing-photo {z-index:-1}
+.closing-photo img {width:100%;height:100%;object-fit:cover;object-position:center 28%;filter:grayscale(1)}
+.closing-photo::after {content:"";background:linear-gradient(180deg,transparent 32%,rgba(0,0,0,.18) 49%,rgba(0,0,0,.75) 85%,rgba(0,0,0,.83))}
+.share-buttons {display:flex;flex-direction:row;gap:9px}
+.share-buttons button {flex:1;min-width:0;min-height:50px;padding:12px 6px;font-size:15px;font-weight:500}
+.share-buttons .btn-kakao {flex:1.48;background:white;color:#111}
+.share-buttons .btn-kakao[hidden] {display:none}
+.share-buttons .btn-hairline {background:#0002;border:1px solid #fffd;color:white}
+.share-buttons button:focus-visible {outline-color:white}
+.footer-credit {margin-top:26px;color:white;font:500 13px var(--font-serif-en);letter-spacing:.12em}
+
 .hero-editorial .hero-frame {width:auto;aspect-ratio:3/4}
 .venue-actions {justify-content:flex-start}
 .venue-actions button {font-weight:400}
@@ -119,4 +146,53 @@ button,input,textarea,select {font-family:var(--font-sans-kr)}
   .family-row {gap:6px}
   .family-row .parents {font-size:14px}
   .family-row .child-name {font-size:16px}
+}
+
+/* The envelope is wider than a phone's safe crop. Carry its linen to both edges. */
+.intro-stage,.intro-film {position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.intro-stage {z-index:4}
+.intro-stage[hidden] {display:none}
+.intro-stage.immersive {
+  position:fixed;
+  inset:0 auto auto 0;
+  width:100%;height:100vh;height:100dvh;
+  z-index:65;pointer-events:auto;touch-action:pan-y;
+  background:#f2e6d3;
+}
+/* Extend only unprinted linen, without duplicating the corner sprigs. */
+.intro-stage.immersive::before,.intro-stage.immersive::after {
+  content:"";position:absolute;left:0;right:0;height:50%;z-index:-1;
+  background-image:linear-gradient(#fff9ee44,#fff9ee11),url("assets/videos/cover.jpg");
+  background-size:100% 100%,222% 310%;
+  background-position:left top;
+}
+.intro-stage.immersive::before {top:0}
+.intro-stage.immersive::after {bottom:0;transform:rotate(180deg)}
+@property --edge {syntax:"<percentage>";inherits:false;initial-value:10%}
+.immersive .intro-film {
+  top:50%;bottom:auto;transform:translateY(-50%);
+  height:min(147vw,100%);
+  --feather:linear-gradient(transparent,black var(--edge,10%),black calc(100% - var(--edge,10%)),transparent);
+  -webkit-mask-image:var(--feather);mask-image:var(--feather);
+  transition:height 3s cubic-bezier(.32,0,.45,1), --edge 1.8s ease-in 1.1s;
+}
+.immersive.blooming .intro-film {height:100%;--edge:0%}
+@media(prefers-reduced-motion:reduce) { .intro-stage {display:none} }
+.immersive.blooming .intro-film {animation:clear-edge 0s 3s forwards}
+@keyframes clear-edge {to {mask-image:none;-webkit-mask-image:none}}
+@media (min-aspect-ratio:4/5) {
+  .immersive .intro-film {width:100%;height:100%;mask-image:none;-webkit-mask-image:none}
+  .immersive .hero-intro-video {object-fit:contain}
+  .intro-stage.immersive::before {
+    height:100%;inset:0;background:url("assets/videos/cover.jpg") center/cover;
+    filter:blur(38px);transform:scale(1.25);opacity:.66
+  }
+  .intro-stage.immersive::after {display:none}
+}
+
+.hero-header,.hero-footer,.bgm-float-btn,#greetingSection {
+  transition:opacity .38s ease-out;
+}
+.cover-landing :is(.hero-header,.hero-footer,.bgm-float-btn,#greetingSection) {
+  opacity:0;transition:none;
 }

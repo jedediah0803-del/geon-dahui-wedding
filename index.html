@@ -18,7 +18,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <link rel="stylesheet" href="styles.css?v=27" />
-  <link rel="stylesheet" href="edition.css?v=27" />
+  <link rel="stylesheet" href="edition.css?v=28" />
+  <noscript><style>#introStage {display:none}</style></noscript>
 
   <!-- KakaoTalk JS SDK -->
   <script defer src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js" crossorigin="anonymous"></script>
@@ -44,8 +45,12 @@
 
       <figure class="hero-frame" id="heroFrame">
         <img id="heroPhoto" src="assets/images/wedding-05.jpg" alt="강건 김다희 웨딩 화보 메인 사진" />
-        <video id="heroBloomVideo" class="hero-intro-video is-bloom" muted playsinline preload="none" aria-hidden="true"></video>
-        <video id="heroEnvelopeVideo" class="hero-intro-video is-envelope" src="assets/videos/envelope-v2-silent.mp4?v=27" poster="assets/videos/cover.jpg" muted playsinline preload="auto" aria-hidden="true"></video>
+        <span class="intro-stage immersive" id="introStage">
+          <span class="intro-film">
+            <video id="heroBloomVideo" class="hero-intro-video is-bloom" muted playsinline preload="none" aria-hidden="true"></video>
+            <video id="heroEnvelopeVideo" class="hero-intro-video is-envelope" src="assets/videos/envelope-v2-silent.mp4?v=27" poster="assets/videos/cover.jpg" muted playsinline preload="auto" aria-hidden="true"></video>
+          </span>
+        </span>
       </figure>
 
       <div class="hero-footer">
@@ -319,15 +324,15 @@
     </section>
 
     <!-- 9. 공유하기 푸터 -->
-    <figure class="closing-photo">
-      <img src="assets/images/wedding-02.jpg" loading="lazy" alt="햇살 속에서 이마를 맞댄 두 사람">
-    </figure>
     <footer class="share-footer">
+      <figure class="closing-photo">
+        <img src="assets/images/wedding-02.jpg" loading="lazy" alt="햇살 속에서 이마를 맞댄 두 사람">
+      </figure>
       <div class="share-buttons">
-        <button type="button" class="btn-kakao" id="kakaoShareBtn">카카오톡으로 청첩장 공유하기</button>
-        <button type="button" class="btn-hairline btn-full" id="copyLinkBtn">청첩장 링크 복사하기</button>
+        <button type="button" class="btn-kakao" id="kakaoShareBtn">청첩장 공유하기</button>
+        <button type="button" class="btn-hairline btn-full" id="copyLinkBtn">링크 복사</button>
       </div>
-      <div class="footer-credit" style="margin-top:26px;">KANG GEON &amp; KIM DA HUI · 2027.03.27</div>
+      <div class="footer-credit">KANG GEON &amp; KIM DA HUI · 2027.03.27</div>
     </footer>
   </main>
 
@@ -441,6 +446,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script defer src="data.js?v=27"></script>
-  <script defer src="app.js?v=27"></script>
+  <script defer src="app.js?v=28"></script>
 </body>
 </html>
