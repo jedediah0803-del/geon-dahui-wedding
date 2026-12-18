@@ -41,8 +41,8 @@ window.WEDDING_DATA = {
     eyebrow: "INVITATION",
     title: "저희 두 사람,\n같은 계절을 함께 걷습니다.",
     paragraphs: [
-      "서로의 하루를 가장 가까이에서 지켜보며\n오랜 시간 쌓아온 믿음으로 한 가족이 되려 합니다.",
-      "화려한 말보다 따뜻한 미소로,\n아껴주신 소중한 분들을 모시고\n조용히, 그러나 기쁜 마음으로 첫걸음을 내딛겠습니다."
+      "서로의 하루를 가장 가까이에서 지켜보며\n오랜 시간 쌓아온 믿음으로\n한 가족이 되려 합니다.",
+      "화려한 말보다 따뜻한 미소로,\n아껴주신 소중한 분들을 모시고\n조용히, 그러나 기쁜 마음으로\n첫걸음을 내딛겠습니다."
     ],
     miniCardQuote: "저희 두 사람, 사랑과 믿음으로 함께 걸어가고자 합니다.\n저희를 아껴주신 소중한 분들을 기쁜 마음으로 초대합니다."
   },
@@ -71,7 +71,7 @@ window.WEDDING_DATA = {
   },
   photos: {
     hero: "assets/images/wedding-05.jpg",
-    bridge: "assets/images/wedding-18.jpg",
+    bridge: "assets/images/wedding-06.jpg",
     welcome: "assets/images/wedding-03.jpg",
     interlude: {
       src: "assets/images/wedding-13.jpg",

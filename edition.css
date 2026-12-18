@@ -1,0 +1,122 @@
+/* White paper, black ink. Keep colour in the photographs. */
+:root {
+  --bg-page:#f6f6f6; --bg-surface:#fff; --bg-band:#f7f7f7; --bg-pill:#f5f5f5;
+  --bg-pill-hover:#eee; --text-primary:#191919; --text-secondary:#404040;
+  --text-muted:#656565; --sunday-ink:#666; --divider-soft:#dedede; --shadow-frame:none;
+  --gutter:clamp(22px,7.7vw,34px);
+}
+body { text-wrap:pretty }
+.scroll-progress,.section-eyebrow,.editorial-bridge-caption,.editorial-interlude-caption,
+.dday-typo-strip,.cal-day.wedding-day::after,.gallery-concept-meta,.editorial-tag-line {display:none}
+.hero-header {height:62px; padding:0; display:grid; place-items:center}
+.monogram {position:absolute;left:19px; font:600 23px/1 var(--font-serif-en);letter-spacing:-.07em}
+.monogram i {font:italic 16px Georgia;margin:0 2px}
+.hero-date-top {font:500 14px/1 var(--font-serif-en);letter-spacing:.16em;color:var(--text-primary)}
+.bgm-float-btn,.bgm-float-btn.playing {top:9px;right:max(10px,calc(50% - 205px));height:44px;min-width:44px;justify-content:center;padding:0 10px;background:#fffffff2;color:#171717;box-shadow:none;border-radius:0;font-size:10px;letter-spacing:.09em}
+.bgm-bars span {width:1.5px}
+.hero-editorial {padding-bottom:0}
+.hero-frame {margin:0 14px}
+.hero-footer {padding:31px 14px 52px;gap:0}
+.hero-couple-names {display:flex;align-items:center;gap:18px;font-size:26px;letter-spacing:.12em;line-height:1.5;font-weight:500}
+.hero-couple-names .name-sep {margin:0;font:italic 25px var(--font-serif-en);color:#222;letter-spacing:0}
+.hero-eng-names {font-size:11px;letter-spacing:.22em;margin-top:5px;color:#555}
+.hero-venue-meta {margin-top:22px;line-height:1.85;font-size:15px}
+.section {padding:56px var(--gutter);border-top:1px solid #eee}
+.section-header {margin:0 0 28px;text-align:left}
+.section-title {font-weight:500;letter-spacing:-.035em;font-size:25px;line-height:1.5}
+.reveal > * {transform:none;opacity:1;transition:none}
+#greetingSection .section-header {display:none}
+.greeting-quote {font-size:clamp(20px,5.7vw,24px);line-height:1.7;text-align:left;letter-spacing:-.035em;margin-bottom:26px}
+.greeting-body {text-align:left;font-size:clamp(14px,3.86vw,16px);max-width:none;letter-spacing:-.025em;line-height:2.05}
+.greeting-body p {margin-bottom:18px}
+.editorial-bridge {margin:38px 0 40px auto;width:83%}
+.editorial-bridge img {aspect-ratio:4/5;object-position:50% 39%;filter:grayscale(1)}
+.hairline-divider {display:none}
+.family-row {font-size:15px}
+button,input,textarea,select {font-family:var(--font-sans-kr)}
+.btn-hairline,.btn-hairline-sm,.btn-ink,.nav-link,.btn-kakao,.input-field,.copy-mini-btn,
+.imsg-mini-input,.imsg-composer-bar,.modal-card,.gallery-item,.gallery-stage,.gallery-thumb-btn,.guest-photo-tile {border-radius:0;box-shadow:none}
+.btn-hairline,.btn-hairline-sm,.nav-link {min-height:44px;background:white;border:1px solid #ccc;color:#222;font-size:14px}
+.btn-ink,.btn-kakao {background:#1b1b1b;color:white;font-weight:500;min-height:50px}
+.btn-kakao:hover {background:#333}
+#calendarSection .section-header {text-align:center;margin-bottom:15px}
+#calendarSection .section-title {font:500 15px var(--font-serif-kr);letter-spacing:.08em}
+.calendar-date-num {font:500 43px/1.15 var(--font-serif-en);letter-spacing:.02em}
+.calendar-time-sub {font-size:15px;margin:10px 0 28px}
+.calendar-hairline-grid {border-block:1px solid #ddd;padding:20px 0;margin:0 auto 22px}
+.cal-day {font:400 15px var(--font-sans-kr);height:39px}
+.dday-caption {font-size:14px;margin:18px auto}
+.calendar-save-actions {display:grid;grid-template-columns:1fr 1fr;margin-top:22px}
+.calendar-save-actions>* {padding-inline:5px}
+.venue-editorial {text-align:left}
+.venue-name {font:500 18px/1.6 var(--font-sans-kr)}
+.venue-address {font-size:14px;line-height:1.7}
+.venue-actions {margin:0}
+#copyAddressBtn {border:0;padding:0;text-decoration:underline;text-underline-offset:5px;font-size:13px}
+.nav-apps-editorial {margin:16px auto 32px;gap:0}
+.nav-link {font-size:14px;padding:11px 0}
+.nav-link+.nav-link {border-left:0}
+.transport-label {color:#222;font-size:15px}
+.transport-quick {color:#555;font-size:14px;line-height:1.55}
+.transport-chevron {font-size:14px}
+.photo-sequence {display:grid;grid-template-columns:1.35fr 1fr;align-items:start;gap:14px 10px;margin:0 -14px 22px}
+.photo-sequence button:nth-child(2) {margin-top:42%}
+.photo-sequence .gallery-item img {aspect-ratio:2/3;object-position:center}
+.photo-sequence .gallery-item:last-child {grid-column:1/-1}
+.photo-sequence .gallery-item:last-child img {aspect-ratio:3/2}
+.album summary {display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px;cursor:pointer;list-style:none;min-height:48px;border-block:1px solid #ccc}
+.album summary::-webkit-details-marker {display:none}
+#albumCount {color:#666;font-size:13px}
+.album summary::after {content:'+';margin-left:6px;font-weight:300}
+.album[open] summary::after {content:'−'}
+.gallery-tabs {gap:0;display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0}
+.gallery-tab-btn,.gallery-view-btn,.gallery-view-toggle {border-radius:0;background:white;padding:0;box-shadow:none}
+.gallery-tab-btn,.gallery-view-btn {font-size:13px;min-height:44px}
+.gallery-tab-btn.active,.gallery-view-btn.active {color:#111;background:white;box-shadow:inset 0 -1px #111;font-weight:600}
+.gallery-toolbar {justify-content:center}
+.gallery-view-btn {padding:0 15px}
+.gallery-stage-nav,.gallery-stage-counter {border-radius:0;box-shadow:none}
+.editorial-interlude {margin:0}
+.editorial-interlude img {aspect-ratio:3/4;object-position:center}
+.bus-rsvp-editorial,.photo-upload-card,.photo-upload-desc,.guest-photo-status {text-align:left}
+.rsvp-dual-grid {display:block}
+.rsvp-dual-item {border:0;border-top:1px solid #ddd;text-align:left;border-radius:0;padding:16px 0;background:none}
+.rsvp-dual-desc {font-size:14px}
+
+#openRsvpBtn {width:100%}
+.photo-upload-controls {display:grid;grid-template-columns:1fr}
+.guest-photo-status {font-size:13px}
+.imsg-row,.imsg-row.mine {align-items:flex-start;max-width:none;width:100%;border-bottom:1px solid #eee;padding:14px 0;opacity:1;transform:none}
+.imsg-row .imsg-sender,.imsg-row.mine .imsg-sender {margin:0;font-size:14px;color:#222;font-weight:600}
+.imsg-row .imsg-bubble,.imsg-row.mine .imsg-bubble {padding:6px 0;background:none;color:#333;font-size:15px;line-height:1.8;max-width:100%}
+.imsg-mini-input,.imsg-textarea,.input-field {font-size:16px}
+.imsg-mini-input:focus {outline:1px solid #111}
+.imsg-composer-bar:focus-within {border-color:#111}
+.imsg-send-btn {background:#181818;border-radius:0;width:42px;height:42px}
+.closing-photo {margin:0}
+.closing-photo img {width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 28%;filter:grayscale(1)}
+.share-footer {background:white;padding:34px var(--gutter) 58px}
+.footer-credit {font:500 12px var(--font-serif-en);letter-spacing:.09em}
+:focus-visible {outline:2px solid #333;outline-offset:3px}
+.hero-editorial .hero-frame {width:auto;aspect-ratio:3/4}
+.venue-actions {justify-content:flex-start}
+.venue-actions button {font-weight:400}
+.nav-apps-editorial .nav-link {min-width:0;background:#fff;border-color:#cecece}
+.transport-chevron {font-size:0}
+.transport-chevron::after {content:'+';font-size:19px;font-weight:300}
+.transport-details[open] .transport-chevron {transform:rotate(45deg)}
+.album .gallery-tab-btn {font-size:clamp(11px,3.2vw,13px)}
+.album .gallery-view-toggle {padding:0}
+.album .gallery-view-btn {box-shadow:none}
+.album .gallery-view-btn.active {box-shadow:inset 0 -1px #111}
+
+.modal-sheet,.radio-pill span {border-radius:0}
+.imsg-thread {gap:0}
+.storage-note {margin:10px 0 18px;font-size:13px;color:var(--text-muted)}
+.photo-sequence img,.closing-photo img {-webkit-touch-callout:none;user-select:none}
+@media (max-width:360px) {
+  .greeting-body p {white-space:normal}
+  .family-row {gap:6px}
+  .family-row .parents {font-size:14px}
+  .family-row .child-name {font-size:16px}
+}

@@ -17,6 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="edition.css" />
 
   <!-- KakaoTalk JS SDK -->
   <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js" crossorigin="anonymous"></script>
@@ -36,6 +37,7 @@
     <!-- 1. Framed Art-Print Editorial Cover -->
     <section class="hero-editorial" aria-label="메인 커버">
       <div class="hero-header">
+        <span class="monogram" aria-hidden="true">G<i>&amp;</i>D</span>
         <div class="hero-date-top" id="heroTopDate">2027. 03. 27</div>
       </div>
 
@@ -48,7 +50,7 @@
       <div class="hero-footer">
         <h1 class="hero-couple-names">
           <span id="heroGroomName">강 건</span>
-          <span class="name-sep">·</span>
+          <span class="name-sep">&amp;</span>
           <span id="heroBrideName">김 다 희</span>
         </h1>
         <p class="hero-eng-names" id="heroEngNames">KANG GEON &amp; KIM DA HUI</p>
@@ -60,14 +62,7 @@
     </section>
 
     <!-- 2. 초대의 글 & 양가 혼주 소개 -->
-    <section class="section reveal" id="greetingSection">
-      <div class="section-doodle doodle-float" aria-hidden="true">
-        <svg viewBox="0 0 80 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="33" cy="28" r="10.5" />
-          <circle cx="47" cy="28" r="10.5" />
-          <path d="M40 12.5c-1.4-2.2-4.7-2-5.6.4-.8 2.2 1.2 4.6 5.6 7.4 4.4-2.8 6.4-5.2 5.6-7.4-.9-2.4-4.2-2.6-5.6-.4z" fill="#D65A62" stroke="#D65A62" stroke-width="0.6" />
-        </svg>
-      </div>
+    <section class="section reveal" id="greetingSection" aria-label="초대의 글">
       <div class="section-header">
         <div class="section-eyebrow">INVITATION</div>
         <h2 class="section-title">초대의 글</h2>
@@ -77,7 +72,7 @@
       <div class="greeting-body" id="greetingBody"></div>
 
       <figure class="editorial-bridge">
-        <img id="bridgePhoto" src="assets/images/wedding-18.jpg" alt="화이트 스튜디오에서 부케를 건네는 모습" loading="lazy" />
+        <img id="bridgePhoto" src="assets/images/wedding-06.jpg" alt="창가에 나란히 앉아 서로를 바라보는 두 사람" loading="lazy" />
         <figcaption class="editorial-bridge-caption">March 27, 2027 — Jinju</figcaption>
       </figure>
 
@@ -103,17 +98,6 @@
 
     <!-- 3. 예식 달력 & 타이포그래피 D-day -->
     <section class="section reveal" id="calendarSection">
-      <div class="section-doodle doodle-sway" aria-hidden="true">
-        <svg viewBox="0 0 80 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M40 42V18" />
-          <path d="M40 31c-6-1-10-5-11-10 5 0 9 3 11 10z" />
-          <path d="M40 26c6-1 10-5 11-10-5 0-9 3-11 10z" />
-          <circle cx="40" cy="13" r="3" fill="#D65A62" stroke="#D65A62" stroke-width="0.6" />
-          <circle cx="34.5" cy="14" r="3.2" />
-          <circle cx="45.5" cy="14" r="3.2" />
-          <circle cx="40" cy="8" r="3.2" />
-        </svg>
-      </div>
       <div class="section-header">
         <div class="section-eyebrow">WEDDING DAY</div>
         <h2 class="section-title">예식 일시</h2>
@@ -135,95 +119,14 @@
         <p class="dday-caption" id="ddayCaption"></p>
 
         <div class="calendar-save-actions">
-          <button type="button" class="btn-hairline-sm" id="downloadIcsBtn">캘린더에 저장 (.ics)</button>
-          <a class="btn-hairline-sm" id="googleCalLink" href="#" target="_blank" rel="noopener noreferrer">구글 캘린더 추가 ↗</a>
+          <button type="button" class="btn-hairline-sm" id="downloadIcsBtn">일정 저장</button>
+          <a class="btn-hairline-sm" id="googleCalLink" href="#" target="_blank" rel="noopener noreferrer">구글 캘린더 ↗</a>
         </div>
       </div>
     </section>
 
-    <!-- 4. 포토 화보 갤러리 (슬라이드·썸네일 줄 & 컨셉별 모아보기) -->
-    <section class="section reveal" id="gallerySection">
-      <div class="section-header">
-        <div class="section-eyebrow">GALLERY</div>
-        <h2 class="section-title">우리의 순간들</h2>
-      </div>
-
-      <div class="gallery-tabs" id="galleryTabs" role="tablist" aria-label="웨딩 화보 컨셉 선택"></div>
-
-      <div class="gallery-toolbar">
-        <p class="gallery-concept-meta" id="galleryConceptMeta"></p>
-        <div class="gallery-view-toggle" role="group" aria-label="갤러리 보기 방식">
-          <button type="button" class="gallery-view-btn active" data-gallery-view="slider" aria-pressed="true">슬라이드</button>
-          <button type="button" class="gallery-view-btn" data-gallery-view="grid" aria-pressed="false">모아보기</button>
-        </div>
-      </div>
-
-      <div class="gallery-slider-wrap" id="gallerySliderWrap">
-        <div class="gallery-stage" id="galleryStage">
-          <img id="galleryStageImg" src="" alt="" />
-          <span class="gallery-stage-counter" id="galleryStageCounter">1 / 22</span>
-          <button type="button" class="gallery-stage-nav prev" id="galleryStagePrev" aria-label="이전 사진">‹</button>
-          <button type="button" class="gallery-stage-nav next" id="galleryStageNext" aria-label="다음 사진">›</button>
-        </div>
-        <p class="gallery-stage-caption" id="galleryStageCaption"></p>
-        <div class="gallery-thumbs" id="galleryThumbs" role="listbox" aria-label="사진 썸네일 목록"></div>
-      </div>
-
-      <div class="editorial-gallery" id="editorialGallery" style="display:none;"></div>
-      <p class="gallery-hint">사진을 터치하면 크게 보실 수 있습니다.</p>
-    </section>
-
-    <!-- 4.5. 하객 사진 올리기 (GUEST SNAP) -->
-    <section class="section reveal" id="photoUploadSection">
-      <div class="section-doodle doodle-float" aria-hidden="true">
-        <svg viewBox="0 0 80 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="20" y="15" width="40" height="25" rx="5" />
-          <path d="M31 15l3-5h12l3 5" />
-          <circle cx="40" cy="27.5" r="7" />
-          <path d="M40 25.3c-.6-.9-2-.8-2.4.2-.3.9.5 1.9 2.4 3.1 1.9-1.2 2.7-2.2 2.4-3.1-.4-1-1.8-1.1-2.4-.2z" fill="#D65A62" stroke="#D65A62" stroke-width="0.4" />
-        </svg>
-      </div>
-      <div class="section-header">
-        <div class="section-eyebrow">GUEST SNAP</div>
-        <h2 class="section-title">사진 함께 올리기</h2>
-      </div>
-
-      <div class="photo-upload-card">
-        <p class="photo-upload-desc" id="guestUploadNotice">
-          예식 날의 따뜻한 순간이나 함께한 사진을 올려주세요.<br />
-          여러 장을 한 번에 선택해 담으실 수 있습니다.
-        </p>
-
-        <div class="snap-steps-row" aria-label="사진 올리기 안내">
-          <span class="snap-step-pill">1. 이름 입력</span>
-          <span class="snap-step-pill">2. 사진 선택</span>
-          <span class="snap-step-pill">3. 앨범 담기</span>
-        </div>
-
-        <div class="photo-upload-controls">
-          <input class="imsg-mini-input" type="text" id="guestPhotoName" placeholder="올리는 분 성함 (선택)" maxlength="20" />
-          <input type="file" id="guestPhotoInput" accept="image/*" multiple hidden />
-          <button type="button" class="btn-ink" id="guestPhotoPickBtn">사진 선택해서 올리기</button>
-        </div>
-
-        <div class="center-cta" id="sharedAlbumWrap" style="display:none; margin-top: 12px;">
-          <a class="btn-hairline btn-full" id="sharedAlbumLink" href="#" target="_blank" rel="noopener noreferrer">공유 앨범에 사진 올리기 ↗</a>
-        </div>
-
-        <div class="guest-photo-status" id="guestPhotoStatus">아직 올라온 사진이 없습니다. 첫 사진을 남겨보세요!</div>
-        <div class="guest-photo-grid" id="guestPhotoGrid"></div>
-      </div>
-    </section>
-
-    <!-- 5. 오시는 길 -->
+    <!-- 오시는 길 -->
     <section class="section reveal" id="locationSection">
-      <div class="section-doodle doodle-float" aria-hidden="true">
-        <svg viewBox="0 0 80 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M16 40c10-6 18 2 26-3 7-4 13 1 22-2" stroke-dasharray="3 3" opacity="0.55" />
-          <path d="M40 34s-9-9.5-9-16.5a9 9 0 1 1 18 0C49 24.5 40 34 40 34z" />
-          <circle cx="40" cy="17.5" r="3" fill="#D65A62" stroke="#D65A62" stroke-width="0.6" />
-        </svg>
-      </div>
       <div class="section-header">
         <div class="section-eyebrow">LOCATION</div>
         <h2 class="section-title">오시는 길</h2>
@@ -279,39 +182,76 @@
       </div>
     </section>
 
+    <section class="section reveal" id="gallerySection">
+      <div class="section-header">
+        <div class="section-eyebrow">GALLERY</div>
+        <h2 class="section-title">우리의 순간들</h2>
+      </div>
+
+      <div class="photo-sequence" id="photoSequence"></div>
+      <details class="album">
+        <summary>사진 전체 보기 <span id="albumCount"></span></summary>
+      <div class="gallery-tabs" id="galleryTabs" role="tablist" aria-label="웨딩 화보 컨셉 선택"></div>
+
+      <div class="gallery-toolbar">
+        <p class="gallery-concept-meta" id="galleryConceptMeta"></p>
+        <div class="gallery-view-toggle" role="group" aria-label="갤러리 보기 방식">
+          <button type="button" class="gallery-view-btn active" data-gallery-view="slider" aria-pressed="true">슬라이드</button>
+          <button type="button" class="gallery-view-btn" data-gallery-view="grid" aria-pressed="false">모아보기</button>
+        </div>
+      </div>
+
+      <div class="gallery-slider-wrap" id="gallerySliderWrap">
+        <div class="gallery-stage" id="galleryStage">
+          <img id="galleryStageImg" src="" alt="" />
+          <span class="gallery-stage-counter" id="galleryStageCounter">1 / 22</span>
+          <button type="button" class="gallery-stage-nav prev" id="galleryStagePrev" aria-label="이전 사진">‹</button>
+          <button type="button" class="gallery-stage-nav next" id="galleryStageNext" aria-label="다음 사진">›</button>
+        </div>
+        <p class="gallery-stage-caption" id="galleryStageCaption"></p>
+        <div class="gallery-thumbs" id="galleryThumbs" role="listbox" aria-label="사진 썸네일 목록"></div>
+      </div>
+
+      <div class="editorial-gallery" id="editorialGallery" style="display:none;"></div>
+      <p class="gallery-hint">사진을 터치하면 크게 보실 수 있습니다.</p>
+      </details>
+    </section>
+
+    <!-- 하객 사진 -->
+    <section class="section reveal" id="photoUploadSection">
+      <div class="section-header">
+        <div class="section-eyebrow">GUEST SNAP</div>
+        <h2 class="section-title">사진 함께 올리기</h2>
+      </div>
+
+      <div class="photo-upload-card">
+        <p class="photo-upload-desc" id="guestUploadNotice">
+          예식 날의 따뜻한 순간이나 함께한 사진을 올려주세요.<br />
+          여러 장을 한 번에 선택해 담으실 수 있습니다.
+        </p>
+
+
+        <div class="photo-upload-controls">
+          <input class="imsg-mini-input" type="text" id="guestPhotoName" placeholder="올리는 분 성함 (선택)" maxlength="20" />
+          <input type="file" id="guestPhotoInput" accept="image/*" multiple hidden />
+          <button type="button" class="btn-ink" id="guestPhotoPickBtn">사진 선택해서 올리기</button>
+        </div>
+
+        <div class="center-cta" id="sharedAlbumWrap" style="display:none; margin-top: 12px;">
+          <a class="btn-hairline btn-full" id="sharedAlbumLink" href="#" target="_blank" rel="noopener noreferrer">공유 앨범에 사진 올리기 ↗</a>
+        </div>
+
+        <div class="guest-photo-status" id="guestPhotoStatus">아직 올라온 사진이 없습니다. 첫 사진을 남겨보세요!</div>
+        <div class="guest-photo-grid" id="guestPhotoGrid"></div>
+      </div>
+    </section>
+
+
     <!-- 6. 서울/경기 왕복 전세버스 & 참석 여부 (RSVP) -->
     <section class="section reveal" id="rsvpSection">
-      <div class="section-doodle doodle-bus-journey" aria-hidden="true">
-        <svg viewBox="0 0 260 58" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
-          <text x="8" y="49" fill="currentColor" stroke="none" font-family="Pretendard, sans-serif" font-size="7.5" font-weight="600" letter-spacing="0.4" opacity="0.55">서울·경기</text>
-          <text x="122" y="49" fill="currentColor" stroke="none" font-family="Pretendard, sans-serif" font-size="8" font-weight="600" opacity="0.45">⇄</text>
-          <!-- Cute Wedding Hall on the right (appears as the bus arrives) -->
-          <g class="chapel-group">
-            <text x="215" y="49" fill="currentColor" stroke="none" font-family="Pretendard, sans-serif" font-size="7.5" font-weight="600" letter-spacing="0.6" opacity="0.55">진주</text>
-            <path d="M210 39V22l13-10 13 10v17z" fill="#FCFBF8" />
-            <path d="M220 39v-8a3 3 0 0 1 6 0v8" />
-            <path class="chapel-heart" d="M223 18c-.7-1.1-2.3-1-2.8.2-.4 1.1.6 2.3 2.8 3.7 2.2-1.4 3.2-2.6 2.8-3.7-.5-1.2-2.1-1.3-2.8-.2z" fill="#D65A62" stroke="#D65A62" stroke-width="0.4" />
-          </g>
-
-          <!-- Driving Charter Bus -->
-          <g class="bus-mover">
-            <g class="bus-chassis">
-              <rect x="20" y="13" width="44" height="21" rx="5" fill="#FCFBF8" />
-              <path d="M20 24h44" opacity="0.4" />
-              <rect x="25" y="16.5" width="6.5" height="4.5" rx="1" />
-              <rect x="34.5" y="16.5" width="6.5" height="4.5" rx="1" />
-              <rect x="44" y="16.5" width="6.5" height="4.5" rx="1" />
-              <path d="M54 16.5h5.5v7.5H54z" />
-              <circle cx="30" cy="36" r="3.2" fill="#FCFBF8" />
-              <circle cx="54" cy="36" r="3.2" fill="#FCFBF8" />
-            </g>
-            <path class="bus-heart" d="M12 20c-.7-1.1-2.4-1-2.9.2-.4 1.1.6 2.4 2.9 3.8 2.3-1.4 3.3-2.7 2.9-3.8-.5-1.2-2.2-1.3-2.9-.2z" fill="#D65A62" stroke="#D65A62" stroke-width="0.4" />
-          </g>
-        </svg>
-      </div>
       <div class="section-header">
         <div class="section-eyebrow">RSVP &amp; ROUND-TRIP BUS</div>
-        <h2 class="section-title">참석 여부 · 서울/경기 왕복 전세버스</h2>
+        <h2 class="section-title">참석과 전세버스</h2>
       </div>
 
       <div class="bus-rsvp-editorial">
@@ -330,7 +270,7 @@
           </div>
         </div>
 
-        <button type="button" class="btn-ink" id="openRsvpBtn">참석 여부 · 왕복 전세버스 수요조사</button>
+        <button type="button" class="btn-ink" id="openRsvpBtn">참석 여부와 탑승 인원 알려주기</button>
 
         <div class="center-cta" id="externalBusFormWrap" style="display:none;">
           <a class="btn-hairline" id="externalBusFormLink" href="#" target="_blank" rel="noopener noreferrer">별도 왕복 전세버스 신청 폼 열기 ↗</a>
@@ -348,13 +288,6 @@
 
     <!-- 7. 마음 전하실 곳 -->
     <section class="section reveal" id="accountsSection">
-      <div class="section-doodle doodle-float" aria-hidden="true">
-        <svg viewBox="0 0 80 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="21" y="14" width="38" height="24" rx="3" />
-          <path d="M22 15l18 13 18-13" />
-          <path d="M40 24.5c-.8-1.3-2.7-1.2-3.3.2-.5 1.3.7 2.7 3.3 4.3 2.6-1.6 3.8-3 3.3-4.3-.6-1.4-2.5-1.5-3.3-.2z" fill="#D65A62" stroke="#D65A62" stroke-width="0.5" />
-        </svg>
-      </div>
       <div class="section-header">
         <div class="section-eyebrow">CONTRIBUTION</div>
         <h2 class="section-title">마음 전하실 곳</h2>
@@ -366,31 +299,28 @@
 
     <!-- 8. 방명록 -->
     <section class="section reveal" id="guestbookSection">
-      <div class="section-doodle doodle-sway" aria-hidden="true">
-        <svg viewBox="0 0 80 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M22 12h36a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5H36l-9 6v-6h-5a5 5 0 0 1-5-5V17a5 5 0 0 1 5-5z" />
-          <path d="M40 21c-.8-1.3-2.7-1.2-3.3.2-.5 1.3.7 2.7 3.3 4.3 2.6-1.6 3.8-3 3.3-4.3-.6-1.4-2.5-1.5-3.3-.2z" fill="#D65A62" stroke="#D65A62" stroke-width="0.5" />
-          <path d="M52 24h2M26 24h2" stroke-width="1.8" />
-        </svg>
-      </div>
       <div class="section-header">
         <div class="section-eyebrow">GUESTBOOK</div>
         <h2 class="section-title">축하의 한마디</h2>
       </div>
 
-      <div class="imsg-date-divider">iMessage · 강건 · 김다희에게</div>
+
       <div class="imsg-thread" id="guestbookList"></div>
 
+      <p class="storage-note">작성한 메시지는 이 기기에서만 볼 수 있습니다.</p>
       <form class="imsg-form" id="guestbookForm">
-        <input class="imsg-mini-input" type="text" id="gbName" placeholder="보내는 사람 (예: 민수)" maxlength="20" required />
+        <input class="imsg-mini-input" type="text" id="gbName" placeholder="이름" maxlength="20" required />
         <div class="imsg-composer-bar">
-          <textarea class="imsg-textarea" id="gbMessage" rows="1" placeholder="iMessage로 축하 남기기" maxlength="200" required></textarea>
+          <textarea class="imsg-textarea" id="gbMessage" rows="1" placeholder="축하 메시지를 남겨 주세요" maxlength="200" required></textarea>
           <button type="submit" class="imsg-send-btn" aria-label="축하 메시지 전송">↑</button>
         </div>
       </form>
     </section>
 
     <!-- 9. 공유하기 푸터 -->
+    <figure class="closing-photo">
+      <img src="assets/images/wedding-02.jpg" loading="lazy" alt="햇살 속에서 이마를 맞댄 두 사람">
+    </figure>
     <footer class="share-footer">
       <div class="share-buttons">
         <button type="button" class="btn-kakao" id="kakaoShareBtn">카카오톡으로 청첩장 공유하기</button>
@@ -411,36 +341,6 @@
     </div>
   </div>
 
-  <!-- 강건 · 김다희 오리지널 엽서형 첫 진입 안내 팝업 -->
-  <div class="modal-backdrop modal-center" id="rsvpWelcomeModal" role="dialog" aria-modal="true" aria-labelledby="rsvpWelcomeTitle">
-    <div class="modal-sheet welcome-sheet">
-      <div class="welcome-photo-wrap">
-        <img id="welcomePhoto" src="assets/images/wedding-03.jpg" alt="" />
-        <button type="button" class="welcome-close-btn" data-close-modal="rsvpWelcomeModal" aria-label="닫기">&times;</button>
-      </div>
-      <div class="welcome-body">
-        <p class="welcome-eyebrow">2027. 03. 27 · JINJU</p>
-        <h3 class="welcome-title" id="rsvpWelcomeTitle">봄날의 진주로 초대합니다</h3>
-        <p class="welcome-desc">
-          멀리서 걸음해주시는 분들을 위해<br />
-          따뜻한 식사와 서울/경기 왕복 전세버스를 준비하고 있어요.<br />
-          참석 여부를 살짝 알려주시면 큰 도움이 됩니다.
-        </p>
-
-        <div class="welcome-pill-summary">토요일 오후 2:40 · 엠비씨컨벤션 진주 3관</div>
-
-        <button type="button" class="btn-ink" id="welcomeGoRsvpBtn">참석 · 왕복 전세버스 알려주기</button>
-
-        <div class="welcome-bottom-row">
-          <label class="welcome-hide-label">
-            <input type="checkbox" id="welcomeHideTodayCheck" />
-            <span>오늘 하루 보지 않기</span>
-          </label>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- 참석 여부 & 서울/경기 왕복 전세버스 통합 모달 -->
   <div class="modal-backdrop" id="rsvpModal" role="dialog" aria-modal="true" aria-labelledby="rsvpModalTitle">
     <div class="modal-sheet">
@@ -452,6 +352,7 @@
         참석 여부와 서울/경기 왕복 전세버스 이용 의사를 알려주시면<br />
         소중한 날 정성껏 자리를 준비하겠습니다.
       </p>
+      <p id="localRsvpNote" class="storage-note" hidden>지금은 이 기기에만 저장되며 신랑·신부에게 전송되지 않습니다.</p>
       <form id="rsvpForm">
         <div class="form-field">
           <span class="form-label">어느 측 하객이신가요?</span>

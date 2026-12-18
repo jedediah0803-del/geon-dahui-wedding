@@ -5,7 +5,6 @@
   const STORAGE_KEYS = {
     guestbook: "wedding_guestbook_20270327",
     rsvp: "wedding_rsvp_20270327",
-    rsvpHideUntil: "wedding_rsvp_hide_until_20270327"
   };
 
   function setBackgroundLocked(locked) {
@@ -62,12 +61,13 @@
   /* ---------- Populate Core Content ---------- */
   function populateContent() {
     const { couple, event, greeting, photos, transport, accounts } = DATA;
+    document.getElementById("localRsvpNote").hidden = Boolean(DATA.rsvp?.webhookUrl);
 
     document.title = DATA.meta.title;
     document.getElementById("heroTopDate").textContent = event.dateShort;
     document.getElementById("heroPhoto").src = DATA.photos?.hero || DATA.themes?.ivory?.coverImage || photos.gallery[0].src;
-    document.getElementById("heroGroomName").textContent = couple.groom.name.split("").join(" ");
-    document.getElementById("heroBrideName").textContent = couple.bride.name.split("").join(" ");
+    document.getElementById("heroGroomName").textContent = couple.groom.name;
+    document.getElementById("heroBrideName").textContent = couple.bride.name;
     document.getElementById("heroEngNames").textContent = `${couple.groom.engName} & ${couple.bride.engName}`;
     document.getElementById("heroMeta").innerHTML = `${event.dateKorean}<br />${event.venueName} ${event.hallName}`;
 
@@ -81,9 +81,6 @@
     });
 
     document.getElementById("bridgePhoto").src = photos.bridge;
-    if (photos.welcome && document.getElementById("welcomePhoto")) {
-      document.getElementById("welcomePhoto").src = photos.welcome;
-    }
     if (photos.interlude) {
       const interludeImg = document.getElementById("interludePhoto");
       const interludeCap = document.getElementById("interludeCaption");
@@ -143,7 +140,7 @@
     if (!grid) return;
     grid.innerHTML = "";
 
-    const heads = ["S", "M", "T", "W", "T", "F", "S"];
+    const heads = ["일", "월", "화", "수", "목", "금", "토"];
     heads.forEach((label, idx) => {
       const h = document.createElement("div");
       h.className = "cal-head" + (idx === 0 ? " sun" : idx === 6 ? " sat" : "");
@@ -433,6 +430,14 @@
   }
 
   function initGalleryControls() {
+    const collection = DATA.photos.gallery;
+    document.getElementById("albumCount").textContent = collection.length;
+    const sequence = document.getElementById("photoSequence");
+    for (const number of ["11", "14", "17"]) {
+      const index = collection.findIndex(photo => photo.src.endsWith("wedding-" + number + ".jpg"));
+      if (index !== -1) sequence.appendChild(createGalleryCard(collection[index], collection, index));
+    }
+
     document.querySelectorAll(".gallery-view-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const mode = btn.getAttribute("data-gallery-view");
@@ -887,8 +892,6 @@
     });
 
     const rsvpModal = document.getElementById("rsvpModal");
-    const rsvpWelcomeModal = document.getElementById("rsvpWelcomeModal");
-    const welcomeHideCheck = document.getElementById("welcomeHideTodayCheck");
     const charterCheck = document.getElementById("rsvpCharterCheck");
     const charterSeatsWrap = document.getElementById("charterSeatsWrap");
     const phoneInput = document.getElementById("rsvpPhone");
@@ -898,21 +901,6 @@
 
     document.getElementById("openRsvpBtn").addEventListener("click", () => {
       openModal(rsvpModal);
-    });
-
-    document.getElementById("welcomeGoRsvpBtn")?.addEventListener("click", () => {
-      openModal(rsvpModal);
-      closeModal(rsvpWelcomeModal);
-    });
-
-    welcomeHideCheck?.addEventListener("change", () => {
-      if (welcomeHideCheck.checked) {
-        const tomorrow = Date.now() + 24 * 60 * 60 * 1000;
-        localStorage.setItem(STORAGE_KEYS.rsvpHideUntil, String(tomorrow));
-        closeModal(rsvpWelcomeModal);
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.rsvpHideUntil);
-      }
     });
 
     countSelect.addEventListener("change", () => {
@@ -977,25 +965,6 @@
     });
   }
 
-  /* ---------- Gentle Delayed Postcard RSVP Prompt (Never Covers Active Intro) ---------- */
-  let welcomeScheduled = false;
-  let welcomeTimer = null;
-  function scheduleInitialRsvp(delayMs = 700) {
-    if (welcomeScheduled) return;
-    const rsvpWelcomeModal = document.getElementById("rsvpWelcomeModal");
-    if (!rsvpWelcomeModal) return;
-    welcomeScheduled = true;
-    clearTimeout(welcomeTimer);
-    welcomeTimer = setTimeout(() => {
-      const alreadySubmitted = Boolean(localStorage.getItem(STORAGE_KEYS.rsvp));
-      const hideUntil = parseInt(localStorage.getItem(STORAGE_KEYS.rsvpHideUntil) || "0", 10);
-      const anyOpen = document.querySelector(".modal-backdrop.open, .lightbox.open");
-      if (!alreadySubmitted && Date.now() > hideUntil && !anyOpen) {
-        openModal(rsvpWelcomeModal);
-      }
-    }, delayMs);
-  }
-
   /* ---------- 2-Stage 3:4 Silent Hero Intro Over Cover Photo ---------- */
   function initHeroVideoIntro() {
     const heroFrame = document.getElementById("heroFrame");
@@ -1007,7 +976,6 @@
     if (!heroFrame || !envelopeVideo || !bloomVideo || !introCfg.envelopeVideoUrl || !introCfg.bloomVideoUrl || reducedMotion) {
       envelopeVideo?.classList.add("is-hidden");
       bloomVideo?.classList.add("is-hidden");
-      scheduleInitialRsvp(1400);
       return;
     }
 
@@ -1042,13 +1010,13 @@
       loadWatchdog = null;
     }
 
-    function cleanupToHero(delayWelcomeMs = 650) {
+    function cleanupToHero() {
       if (settled) return;
       settled = true;
       phase = "done";
       clearWatchdog();
       detachListeners();
-      heroFrame.classList.remove("intro-interactive");
+      stopWaiting();
 
       envelopeVideo.classList.add("is-faded");
       bloomVideo.classList.add("is-faded");
@@ -1060,7 +1028,6 @@
         bloomVideo.classList.add("is-hidden");
       }, 360);
 
-      scheduleInitialRsvp(delayWelcomeMs);
     }
 
     function fallbackToHero() {
@@ -1069,18 +1036,17 @@
       phase = "done";
       clearWatchdog();
       detachListeners();
-      heroFrame.classList.remove("intro-interactive");
+      stopWaiting();
       envelopeVideo.pause();
       bloomVideo.pause();
       envelopeVideo.classList.add("is-hidden");
       bloomVideo.classList.add("is-hidden");
-      scheduleInitialRsvp(1200);
     }
 
     function startBloom() {
       if (phase !== "waiting-tap" || settled) return;
       phase = "playing-bloom";
-      heroFrame.classList.remove("intro-interactive");
+      stopWaiting();
       detachListeners();
 
       bloomVideo.currentTime = 0;
@@ -1110,7 +1076,7 @@
 
       if (phase === "needs-tap-envelope") {
         phase = "playing-envelope";
-        heroFrame.classList.remove("intro-interactive");
+        stopWaiting();
         envelopeVideo.play().catch(fallbackToHero);
       } else if (phase === "waiting-tap") {
         startBloom();
@@ -1123,14 +1089,32 @@
     envelopeVideo.addEventListener("loadeddata", clearWatchdog, { once: true });
     envelopeVideo.addEventListener("playing", clearWatchdog, { once: true });
 
+    function awaitGesture() {
+      heroFrame.classList.add("intro-interactive");
+      heroFrame.setAttribute("role","button");
+      heroFrame.tabIndex = 0;
+      heroFrame.setAttribute("aria-label", "청첩장 영상 이어 보기");
+      heroFrame.onkeydown = e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); heroFrame.click(); }
+      };
+    }
+
+    function stopWaiting() {
+      heroFrame.removeAttribute("role");
+      heroFrame.removeAttribute("aria-label");
+      heroFrame.removeAttribute("tabindex");
+      heroFrame.onkeydown = null;
+      heroFrame.classList.remove("intro-interactive");
+    }
+
     envelopeVideo.addEventListener("ended", () => {
       if (settled || phase === "playing-bloom") return;
       phase = "waiting-tap";
-      heroFrame.classList.add("intro-interactive");
+      awaitGesture();
     });
 
     bloomVideo.addEventListener("ended", () => {
-      cleanupToHero(650);
+      cleanupToHero();
     });
 
     document.addEventListener("click", handleIntroTap);
@@ -1149,7 +1133,7 @@
         autoPromise.catch(() => {
           if (!settled && phase === "playing-envelope") {
             phase = "needs-tap-envelope";
-            heroFrame.classList.add("intro-interactive");
+            awaitGesture();
           }
         });
       }
@@ -1375,7 +1359,7 @@
       const unlockOnce = async (e) => {
         if (e.target && e.target.closest("#bgmToggleBtn")) return;
         if (!isPlaying && !userPausedBgm) {
-          const started = await playBgm(true, `♪ ${DATA.bgmTitle} 재생 중 · 우측 상단에서 끌 수 있어요`);
+          const started = await playBgm(false);
           if (started) {
             document.removeEventListener("click", unlockOnce);
           }
@@ -1408,7 +1392,7 @@
 
   /* ---------- Wedding Photo Long-Press / Drag Save Protection ---------- */
   function initPhotoProtection() {
-    const protectedSelector = "#heroPhoto, #bridgePhoto, #interludePhoto, .gallery-stage img, #editorialGallery img, .gallery-thumbs img, #lightboxImg";
+    const protectedSelector = "#heroPhoto, .photo-sequence img, .closing-photo img, #bridgePhoto, #interludePhoto, .gallery-stage img, #editorialGallery img, .gallery-thumbs img, #lightboxImg";
     document.addEventListener("contextmenu", (e) => {
       if (e.target && e.target.closest(protectedSelector)) {
         e.preventDefault();
