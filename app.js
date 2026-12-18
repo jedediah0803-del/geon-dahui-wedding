@@ -264,223 +264,41 @@
     }
   }
 
-  /* ---------- Pagesisters-Style Slider + Concept Grid Gallery & Unified Lightbox ---------- */
-  let activeConceptId = "all";
-  let galleryViewMode = "slider"; // "slider" | "grid"
-  let sliderIdx = 0;
   let currentLightboxList = [];
   let currentPhotoIdx = 0;
 
-  function getFilteredGallery() {
-    const allPhotos = DATA.photos.gallery || [];
-    if (activeConceptId === "all") return allPhotos;
-    return allPhotos.filter((p) => p.concept === activeConceptId);
-  }
-
-  function renderGalleryTabs() {
-    const tabsEl = document.getElementById("galleryTabs");
-    if (!tabsEl || !DATA.photos.concepts) return;
-    tabsEl.innerHTML = "";
-
-    const totalCount = DATA.photos.gallery.length;
-    const items = [{ id: "all", label: `전체 (${totalCount})` }].concat(
-      DATA.photos.concepts.map((c) => {
-        const cnt = DATA.photos.gallery.filter((p) => p.concept === c.id).length;
-        return { id: c.id, label: `${c.label} (${cnt})` };
-      })
-    );
-
-    items.forEach((tab) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.role = "tab";
-      btn.className = "gallery-tab-btn" + (activeConceptId === tab.id ? " active" : "");
-      btn.setAttribute("aria-selected", String(activeConceptId === tab.id));
-      btn.textContent = tab.label;
-      btn.addEventListener("click", () => {
-        activeConceptId = tab.id;
-        sliderIdx = 0;
-        renderGalleryTabs();
-        renderGallery(false);
-      });
-      tabsEl.appendChild(btn);
-    });
-  }
-
-  function createGalleryCard(photo, listForLightbox, idxInList) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "gallery-item" + (photo.orientation === "landscape" ? " is-landscape" : "");
-    btn.setAttribute("aria-label", `${photo.caption} 크게 보기`);
-    btn.innerHTML = `<img src="${photo.src}" alt="${photo.caption}" loading="lazy" />`;
-    btn.addEventListener("click", () => openLightbox(listForLightbox, idxInList));
-    return btn;
-  }
-
-  function updateSliderStage(scrollThumbIntoView) {
-    const list = getFilteredGallery();
-    if (!list.length) return;
-    sliderIdx = ((sliderIdx % list.length) + list.length) % list.length;
-    const photo = list[sliderIdx];
-
-    const stage = document.getElementById("galleryStage");
-    const stageImg = document.getElementById("galleryStageImg");
-    const counter = document.getElementById("galleryStageCounter");
-    const caption = document.getElementById("galleryStageCaption");
-    const thumbsWrap = document.getElementById("galleryThumbs");
-
-    if (stage) stage.classList.toggle("is-landscape", photo.orientation === "landscape");
-    if (stageImg) {
-      stageImg.src = photo.src;
-      stageImg.alt = photo.caption;
-    }
-    if (counter) counter.textContent = `${sliderIdx + 1} / ${list.length}`;
-    if (caption) caption.textContent = photo.caption;
-
-    if (thumbsWrap) {
-      const thumbBtns = thumbsWrap.querySelectorAll(".gallery-thumb-btn");
-      thumbBtns.forEach((b, idx) => {
-        const active = idx === sliderIdx;
-        b.classList.toggle("active", active);
-        b.setAttribute("aria-selected", String(active));
-        if (active && scrollThumbIntoView) {
-          b.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-        }
-      });
-    }
-  }
-
-  function renderGallery(scrollThumbIntoView = false) {
-    const sliderWrap = document.getElementById("gallerySliderWrap");
-    const container = document.getElementById("editorialGallery");
-    const metaEl = document.getElementById("galleryConceptMeta");
-    const thumbsWrap = document.getElementById("galleryThumbs");
-    if (!container || !sliderWrap) return;
-
-    const concepts = DATA.photos.concepts || [];
-    const allPhotos = DATA.photos.gallery || [];
-    const filtered = getFilteredGallery();
-
-    if (activeConceptId === "all") {
-      if (metaEl) metaEl.textContent = `${concepts.length}가지 컨셉 · 총 ${allPhotos.length}장`;
-    } else {
-      const selected = concepts.find((c) => c.id === activeConceptId);
-      if (metaEl) metaEl.textContent = selected ? `${selected.eng} · ${filtered.length}장` : "";
-    }
-
-    if (galleryViewMode === "slider") {
-      sliderWrap.style.display = "flex";
-      container.style.display = "none";
-
-      if (thumbsWrap) {
-        thumbsWrap.innerHTML = "";
-        filtered.forEach((photo, idx) => {
-          const tBtn = document.createElement("button");
-          tBtn.type = "button";
-          tBtn.role = "option";
-          tBtn.className = "gallery-thumb-btn" + (idx === sliderIdx ? " active" : "");
-          tBtn.setAttribute("aria-label", `${idx + 1}번째 사진: ${photo.caption}`);
-          tBtn.setAttribute("aria-selected", String(idx === sliderIdx));
-          tBtn.innerHTML = `<img src="${photo.src}" alt="" loading="lazy" />`;
-          tBtn.addEventListener("click", () => {
-            sliderIdx = idx;
-            updateSliderStage(true);
-          });
-          thumbsWrap.appendChild(tBtn);
-        });
-      }
-      updateSliderStage(scrollThumbIntoView);
-      return;
-    }
-
-    sliderWrap.style.display = "none";
-    container.style.display = "flex";
-    container.innerHTML = "";
-
-    if (activeConceptId === "all") {
-      concepts.forEach((concept, cIdx) => {
-        const groupPhotos = allPhotos.filter((p) => p.concept === concept.id);
-        if (!groupPhotos.length) return;
-
-        const block = document.createElement("div");
-        block.className = "gallery-concept-block";
-
-        const heading = document.createElement("div");
-        heading.className = "gallery-concept-heading";
-        heading.innerHTML = `<span class="gallery-concept-title">${concept.label}</span><span class="gallery-concept-eng">0${cIdx + 1} · ${concept.eng}</span>`;
-        block.appendChild(heading);
-
-        const grid = document.createElement("div");
-        grid.className = "gallery-grid";
-        groupPhotos.forEach((photo) => {
-          const globalIdx = allPhotos.indexOf(photo);
-          grid.appendChild(createGalleryCard(photo, allPhotos, globalIdx));
-        });
-        block.appendChild(grid);
-        container.appendChild(block);
-      });
-    } else {
-      const grid = document.createElement("div");
-      grid.className = "gallery-grid";
-      filtered.forEach((photo, idx) => {
-        grid.appendChild(createGalleryCard(photo, filtered, idx));
-      });
-      container.appendChild(grid);
-    }
+  function countLabel(index, length) {
+    return [index + 1, length].map(n => String(n).padStart(2, "0")).join("  /  ");
   }
 
   function initGalleryControls() {
-    const collection = DATA.photos.gallery;
-    document.getElementById("albumCount").textContent = collection.length;
-    const sequence = document.getElementById("photoSequence");
-    for (const number of ["11", "14", "17"]) {
-      const index = collection.findIndex(photo => photo.src.endsWith("wedding-" + number + ".jpg"));
-      if (index !== -1) sequence.appendChild(createGalleryCard(collection[index], collection, index));
+    const strip = document.getElementById("filmstrip");
+    const photos = DATA.photos.gallery;
+    const counter = document.getElementById("photoCount");
+    photos.forEach((photo, i) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("aria-label", "사진 " + (i + 1) + " 크게 보기");
+      const image = new Image();
+      image.loading = "lazy";
+      image.src = photo.src;
+      image.alt = photo.caption;
+      button.append(image);
+      button.onclick = () => openLightbox(photos, i);
+      strip.append(button);
+    });
+    const index = () => Math.round(strip.scrollLeft / strip.clientWidth);
+    function step(direction) {
+      const next = (index() + direction + photos.length) % photos.length;
+      strip.scrollLeft = next * strip.clientWidth;
     }
-
-    document.querySelectorAll(".gallery-view-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const mode = btn.getAttribute("data-gallery-view");
-        if (!mode || mode === galleryViewMode) return;
-        galleryViewMode = mode;
-        document.querySelectorAll(".gallery-view-btn").forEach((b) => {
-          const active = b === btn;
-          b.classList.toggle("active", active);
-          b.setAttribute("aria-pressed", String(active));
-        });
-        renderGallery(false);
-      });
-    });
-
-    const stage = document.getElementById("galleryStage");
-    const stageImg = document.getElementById("galleryStageImg");
-    document.getElementById("galleryStagePrev")?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      sliderIdx--;
-      updateSliderStage(true);
-    });
-    document.getElementById("galleryStageNext")?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      sliderIdx++;
-      updateSliderStage(true);
-    });
-    stageImg?.addEventListener("click", () => {
-      openLightbox(getFilteredGallery(), sliderIdx);
-    });
-
-    if (stage) {
-      let touchStartX = 0;
-      stage.addEventListener("touchstart", (e) => {
-        touchStartX = e.changedTouches[0].screenX;
-      }, { passive: true });
-      stage.addEventListener("touchend", (e) => {
-        const delta = e.changedTouches[0].screenX - touchStartX;
-        if (Math.abs(delta) > 36) {
-          sliderIdx += delta < 0 ? 1 : -1;
-          updateSliderStage(true);
-        }
-      });
-    }
+    counter.textContent = countLabel(0, photos.length);
+    strip.onscroll = () => {
+      const label = countLabel(Math.max(0, Math.min(index(), photos.length - 1)), photos.length);
+      if (counter.textContent !== label) counter.textContent = label;
+    };
+    document.getElementById("photoPrev").onclick = () => step(-1);
+    document.getElementById("photoNext").onclick = () => step(1);
   }
 
   function openLightbox(list, idx) {
@@ -1177,7 +995,7 @@
     }
   }
 
-  /* ---------- Guestbook (iPhone iMessage Thread) ---------- */
+  /* ---------- Guestbook ---------- */
   function loadGuestbook() {
     const raw = localStorage.getItem(STORAGE_KEYS.guestbook);
     if (!raw) return [...DATA.sampleGuestbook];
@@ -1192,75 +1010,37 @@
     localStorage.setItem(STORAGE_KEYS.guestbook, JSON.stringify(entries));
   }
 
-  function renderGuestbook(justSentId) {
-    const listEl = document.getElementById("guestbookList");
-    if (!listEl) return;
-    const entries = loadGuestbook();
-    listEl.innerHTML = "";
-
-    entries.forEach((entry, idx) => {
-      const row = document.createElement("div");
-      const isJustSent = entry.id === justSentId;
-      row.className = "imsg-row" + (entry.isMine ? " mine" : "") + (isJustSent ? " just-sent" : "");
-      if (!isJustSent) {
-        row.style.transitionDelay = `${idx * 260}ms`;
-      }
-
-      const sender = document.createElement("div");
-      sender.className = "imsg-sender";
-      sender.textContent = entry.name;
-
-      const bubble = document.createElement("div");
-      bubble.className = "imsg-bubble";
-      bubble.textContent = entry.message;
-
-      row.appendChild(sender);
-      row.appendChild(bubble);
-
-      if (entry.isMine) {
-        const meta = document.createElement("div");
-        meta.className = "imsg-meta";
-        meta.textContent = "전송됨";
-        row.appendChild(meta);
-      }
-
-      listEl.appendChild(row);
-    });
-  }
-
   function initGuestbook() {
-    renderGuestbook();
+    const entries = loadGuestbook().reverse();
+    let index = 0;
+    function display(offset) {
+      index = (index + offset + entries.length) % entries.length;
+      const entry = entries[index];
+      document.getElementById("letterText").textContent = entry.message;
+      document.getElementById("letterName").textContent = entry.name + (entry.id?.startsWith("sample-") ? " · 예시" : "");
+      document.getElementById("letterCount").textContent = countLabel(index, entries.length);
+    }
+    document.getElementById("letterPrev").onclick = () => display(-1);
+    document.getElementById("letterNext").onclick = () => display(1);
+    display(0);
     const form = document.getElementById("guestbookForm");
-    const msgInput = document.getElementById("gbMessage");
-
-    msgInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        form.requestSubmit();
-      }
-    });
-
-    form.addEventListener("submit", (e) => {
+    form.onsubmit = e => {
       e.preventDefault();
       const name = document.getElementById("gbName").value.trim();
-      const message = msgInput.value.trim();
-      if (!name || !message) return;
-
-      const id = `gb-${Date.now()}`;
-      const entries = loadGuestbook();
-      entries.push({
-        id,
-        name,
-        message,
-        isMine: true
-      });
-      saveGuestbook(entries);
-      msgInput.value = "";
-      renderGuestbook(id);
-      const listEl = document.getElementById("guestbookList");
-      listEl?.lastElementChild?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      showToast("축하 메시지가 전송되었습니다.");
-    });
+      const message = document.getElementById("gbMessage").value.trim();
+      if (!name || !message) return showToast("이름과 축하 글을 입력해 주세요.");
+      const entry = {id: "gb-" + Date.now(), name, message, isMine:true};
+      try {
+        saveGuestbook([...entries].reverse().concat(entry));
+      } catch {
+        return showToast("이 기기에 저장할 수 없습니다.");
+      }
+      entries.unshift(entry);
+      form.reset();
+      index = 0;
+      display(0);
+      showToast("이 기기에 축하 글을 저장했습니다.");
+    };
   }
 
   /* ---------- Rock-Solid BGM Player (MP3 Audio + Auto Gesture Start + WebAudio Fallback) ---------- */
@@ -1285,7 +1065,8 @@
     function syncBgmUi(playing) {
       isPlaying = playing;
       btn?.classList.toggle("playing", playing);
-      if (label) label.textContent = playing ? "ON" : "BGM";
+      if (label) label.textContent = playing ? DATA.bgmTitle : "BGM";
+      btn.setAttribute("aria-label", DATA.bgmTitle + (playing ? " 일시 정지" : " 재생"));
     }
 
     if (audioEl && DATA.bgmAudioUrl) {
@@ -1429,7 +1210,7 @@
 
   /* ---------- Wedding Photo Long-Press / Drag Save Protection ---------- */
   function initPhotoProtection() {
-    const protectedSelector = "#heroPhoto, .photo-sequence img, .closing-photo img, #bridgePhoto, #interludePhoto, .gallery-stage img, #editorialGallery img, .gallery-thumbs img, #lightboxImg";
+    const protectedSelector = "#heroPhoto, .filmstrip img, .closing-photo img, #bridgePhoto, #interludePhoto, #lightboxImg";
     document.addEventListener("contextmenu", (e) => {
       if (e.target && e.target.closest(protectedSelector)) {
         e.preventDefault();
@@ -1537,9 +1318,7 @@
   renderCalendar();
   initCalendarActions();
   startCountdown();
-  renderGalleryTabs();
   initGalleryControls();
-  renderGallery(false);
   initGuestPhotoUpload();
   initLightbox();
   initPhotoProtection();

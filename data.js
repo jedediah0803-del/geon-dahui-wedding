@@ -77,143 +77,114 @@ window.WEDDING_DATA = {
       src: "assets/images/wedding-13.jpg",
       caption: "2027. 03. 27 — Under the Spring Sky"
     },
-    concepts: [
-      { id: "garden", label: "봄날 가든", eng: "SPRING GARDEN" },
-      { id: "studio", label: "화이트 스튜디오", eng: "WHITE STUDIO" },
-      { id: "ocean", label: "푸른 바다", eng: "OCEAN BREEZE" },
-      { id: "classic", label: "노을 · 클래식", eng: "SUNSET & CLASSIC" },
-      { id: "night", label: "나이트 비치", eng: "NIGHT BEACH" }
-    ],
     gallery: [
       {
+        src: "assets/images/wedding-11.jpg",
+        caption: "바다 바람과 돌담길, 나란히 팔짱 낀 채",
+        orientation: "portrait"
+      },
+      {
         src: "assets/images/wedding-05.jpg",
-        concept: "garden",
         caption: "햇살 가득한 봄꽃 정원에서 마주 본 미소",
         orientation: "portrait"
       },
       {
         src: "assets/images/wedding-03.jpg",
-        concept: "garden",
         caption: "싱그러운 초록과 꽃들 사이, 나란히 앉은 오후",
         orientation: "portrait"
       },
       {
         src: "assets/images/wedding-04.jpg",
-        concept: "garden",
         caption: "부케를 안고 수줍게 웃는 신부",
         orientation: "portrait"
       },
       {
         src: "assets/images/wedding-18.jpg",
-        concept: "studio",
         caption: "하얀 여백 속, 노란 부케를 건네는 순간",
         orientation: "landscape"
       },
       {
         src: "assets/images/wedding-22.jpg",
-        concept: "studio",
         caption: "장난스럽고 다정한 두 사람의 환한 웃음",
         orientation: "portrait"
       },
       {
         src: "assets/images/wedding-06.jpg",
-        concept: "studio",
         caption: "긴 베일 아래 기대어 웃는 평온한 시간",
         orientation: "portrait"
       },
       {
         src: "assets/images/wedding-07.jpg",
-        concept: "studio",
         caption: "면사포를 살짝 들추며 서로를 바라보는 눈빛",
         orientation: "portrait"
       },
       {
         src: "assets/images/wedding-10.jpg",
-        concept: "studio",
         caption: "축복의 꽃가루가 흩날리던 순백의 순간",
         orientation: "portrait"
       },
       {
         src: "assets/images/wedding-21.jpg",
-        concept: "studio",
         caption: "화사한 카라 부케를 든 신랑의 한 컷",
         orientation: "portrait"
       },
       {
         src: "assets/images/wedding-13.jpg",
-        concept: "ocean",
         caption: "파란 하늘과 바다를 배경으로 마주 선 날",
         orientation: "portrait"
       },
       {
-        src: "assets/images/wedding-11.jpg",
-        concept: "ocean",
-        caption: "바다 바람과 돌담길, 나란히 팔짱 낀 채",
-        orientation: "portrait"
-      },
-      {
         src: "assets/images/wedding-12.jpg",
-        concept: "ocean",
         caption: "돌담에 걸터앉아 남긴 청량한 계절",
         orientation: "portrait"
       },
       {
         src: "assets/images/wedding-14.jpg",
-        concept: "ocean",
         caption: "수평선 앞에서 수줍게 미소 짓는 신부",
         orientation: "portrait"
       },
       {
         src: "assets/images/wedding-19.jpg",
-        concept: "classic",
         caption: "촛불이 반짝이는 테이블 앞 따뜻한 저녁",
         orientation: "landscape"
       },
       {
         src: "assets/images/wedding-08.jpg",
-        concept: "classic",
         caption: "깊은 우드 톤 위, 손을 꼭 잡은 클래식 포트레이트",
         orientation: "portrait"
       },
       {
         src: "assets/images/wedding-09.jpg",
-        concept: "classic",
         caption: "팔짱을 낀 채 서로에게 닿은 시선",
         orientation: "portrait"
       },
       {
         src: "assets/images/wedding-01.jpg",
-        concept: "classic",
         caption: "황금빛 노을 앞에서 맞잡은 두 손",
         orientation: "portrait"
       },
       {
         src: "assets/images/wedding-02.jpg",
-        concept: "classic",
         caption: "베일 속 노을빛이 감싼 가장 로맨틱한 순간",
         orientation: "portrait"
       },
       {
         src: "assets/images/wedding-20.jpg",
-        concept: "classic",
         caption: "따뜻한 전구빛 정원 아래, 은은한 설렘",
         orientation: "portrait"
       },
       {
         src: "assets/images/wedding-17.jpg",
-        concept: "night",
         caption: "도심 불빛과 밤바다 사이, 둘만의 입맞춤",
         orientation: "landscape"
       },
       {
         src: "assets/images/wedding-15.jpg",
-        concept: "night",
         caption: "어스름한 해변을 따라 손잡고 걷는 밤",
         orientation: "portrait"
       },
       {
         src: "assets/images/wedding-16.jpg",
-        concept: "night",
         caption: "모래사장 위, 서로를 안고 웃던 밤의 기억",
         orientation: "portrait"
       }
@@ -270,12 +241,12 @@ window.WEDDING_DATA = {
   },
   // 오프닝 2단계 무음 영상 (1: 봉투 자동재생 -> 터치 -> 2: 개화 -> 메인 사진 전환)
   heroIntro: {
-    envelopeVideoUrl: "assets/videos/envelope-v2-silent.mp4?v=27",
+    envelopeVideoUrl: "assets/videos/envelope-v2-silent.mp4?v=29",
     bloomVideoUrl: "assets/videos/bloom-silent.mp4?v=27"
   },
   kakaoJsKey: "",
-  bgmAudioUrl: "assets/bgm.mp3",
-  bgmTitle: "Sunlit Vows (Google Lyria 4)",
+  bgmAudioUrl: "assets/bgm.mp3?v=29",
+  bgmTitle: "봄의 약속",
   bgmAutoStartOnTap: true,
   sampleGuestbook: [
     {
