@@ -73,6 +73,10 @@ window.WEDDING_DATA = {
     hero: "assets/images/wedding-05.jpg",
     bridge: "assets/images/wedding-18.jpg",
     welcome: "assets/images/wedding-03.jpg",
+    interlude: {
+      src: "assets/images/wedding-13.jpg",
+      caption: "2027. 03. 27 — Under the Spring Sky"
+    },
     concepts: [
       { id: "garden", label: "봄날 가든", eng: "SPRING GARDEN" },
       { id: "studio", label: "화이트 스튜디오", eng: "WHITE STUDIO" },
@@ -252,19 +256,23 @@ window.WEDDING_DATA = {
   accounts: {
     notice: "시안 확인용 예시 계좌번호입니다. 실제 제작 시 정확한 계좌로 교체됩니다.",
     groom: [
-      { role: "신랑", name: "강건", bank: "카카오뱅크 (예시)", number: "3333-01-1234567" },
-      { role: "혼주", name: "강상보", bank: "농협은행 (예시)", number: "351-0123-4567-89" }
+      { role: "신랑", name: "강건", bank: "카카오뱅크 (예시)", number: "3333-01-1234567", kakaopayUrl: "", tossUrl: "" },
+      { role: "혼주", name: "강상보", bank: "농협은행 (예시)", number: "351-0123-4567-89", kakaopayUrl: "", tossUrl: "" }
     ],
     bride: [
-      { role: "신부", name: "김다희", bank: "신한은행 (예시)", number: "110-123-456789" },
-      { role: "혼주", name: "김종욱", bank: "국민은행 (예시)", number: "123401-04-123456" }
+      { role: "신부", name: "김다희", bank: "신한은행 (예시)", number: "110-123-456789", kakaopayUrl: "", tossUrl: "" },
+      { role: "혼주", name: "김종욱", bank: "국민은행 (예시)", number: "123401-04-123456", kakaopayUrl: "", tossUrl: "" }
     ]
   },
-  introVideoUrl: "assets/intro.mp4",
-  introStillUrl: "assets/images/intro-ribbon.jpg",
+  // 구글 시트 / Apps Script 웹훅 URL 입력 시 참석여부·버스 응답 자동 수집
+  rsvp: {
+    webhookUrl: ""
+  },
+  // 직접 제작하신 오프닝 영상 준비 시 introVideoUrl 필드를 추가해 연결 가능
   kakaoJsKey: "",
   bgmAudioUrl: "assets/bgm.mp3",
   bgmTitle: "Sunlit Vows (Google Lyria 4)",
+  bgmAutoStartOnTap: true,
   sampleGuestbook: [
     {
       id: "sample-1",

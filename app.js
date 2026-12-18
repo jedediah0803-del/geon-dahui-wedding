@@ -22,8 +22,7 @@
     if (!modalEl) return;
     modalEl.classList.remove("open");
     const stillOpen = document.querySelector(".modal-backdrop.open, .lightbox.open");
-    const introActive = !document.getElementById("ribbonIntro")?.classList.contains("is-hidden");
-    if (!stillOpen && !introActive) {
+    if (!stillOpen) {
       setBackgroundLocked(false);
     }
   }
@@ -84,6 +83,12 @@
     document.getElementById("bridgePhoto").src = photos.bridge;
     if (photos.welcome && document.getElementById("welcomePhoto")) {
       document.getElementById("welcomePhoto").src = photos.welcome;
+    }
+    if (photos.interlude) {
+      const interludeImg = document.getElementById("interludePhoto");
+      const interludeCap = document.getElementById("interludeCaption");
+      if (interludeImg && photos.interlude.src) interludeImg.src = photos.interlude.src;
+      if (interludeCap && photos.interlude.caption) interludeCap.textContent = photos.interlude.caption;
     }
 
     document.getElementById("groomParents").textContent = `${couple.groom.father} · ${couple.groom.mother}`;
@@ -197,10 +202,83 @@
     setInterval(update, 1000);
   }
 
-  /* ---------- Concept-Curated Editorial Gallery & Unified Lightbox ---------- */
+  /* ---------- Calendar Save (.ics & Google Calendar) ---------- */
+  function initCalendarActions() {
+    const icsBtn = document.getElementById("downloadIcsBtn");
+    const googleLink = document.getElementById("googleCalLink");
+    const { event, couple } = DATA;
+    const summary = `${couple.groom.name} ♥ ${couple.bride.name} 결혼식`;
+    const location = `${event.venueName} ${event.hallName} (${event.address})`;
+    const details = `${event.dateKorean} · ${event.venueName} ${event.hallName}`;
+
+    if (googleLink) {
+      // 2027-03-27 14:40 KST == 05:40 UTC; +2h -> 07:40 UTC
+      const startMs = new Date(event.isoDate).getTime();
+      const endMs = startMs + 2 * 60 * 60 * 1000;
+      const toUtcCal = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+      const params = new URLSearchParams({
+        action: "TEMPLATE",
+        text: summary,
+        dates: `${toUtcCal(startMs)}/${toUtcCal(endMs)}`,
+        location,
+        details
+      });
+      googleLink.href = `https://calendar.google.com/calendar/render?${params.toString()}`;
+    }
+
+    if (icsBtn) {
+      icsBtn.addEventListener("click", () => {
+        const y = String(event.year);
+        const m = String(event.month).padStart(2, "0");
+        const d = String(event.day).padStart(2, "0");
+        const ics = [
+          "BEGIN:VCALENDAR",
+          "VERSION:2.0",
+          "PRODID:-//GeonDahui//WeddingInvitation//KO",
+          "CALSCALE:GREGORIAN",
+          "BEGIN:VEVENT",
+          `UID:wedding-${y}${m}${d}@geondahui`,
+          `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z")}`,
+          `DTSTART;TZID=Asia/Seoul:${y}${m}${d}T144000`,
+          `DTEND;TZID=Asia/Seoul:${y}${m}${d}T164000`,
+          `SUMMARY:${summary}`,
+          `LOCATION:${location}`,
+          `DESCRIPTION:${details}`,
+          "BEGIN:VALARM",
+          "TRIGGER:-P1D",
+          "ACTION:DISPLAY",
+          `DESCRIPTION:${summary} 내일입니다`,
+          "END:VALARM",
+          "END:VEVENT",
+          "END:VCALENDAR"
+        ].join("\r\n");
+
+        const blob = new Blob(["\ufeff" + ics], { type: "text/calendar;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${couple.groom.name}_${couple.bride.name}_결혼식.ics`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("예식 일정이 캘린더 파일(.ics)로 저장되었습니다.");
+      });
+    }
+  }
+
+  /* ---------- Pagesisters-Style Slider + Concept Grid Gallery & Unified Lightbox ---------- */
   let activeConceptId = "all";
+  let galleryViewMode = "slider"; // "slider" | "grid"
+  let sliderIdx = 0;
   let currentLightboxList = [];
   let currentPhotoIdx = 0;
+
+  function getFilteredGallery() {
+    const allPhotos = DATA.photos.gallery || [];
+    if (activeConceptId === "all") return allPhotos;
+    return allPhotos.filter((p) => p.concept === activeConceptId);
+  }
 
   function renderGalleryTabs() {
     const tabsEl = document.getElementById("galleryTabs");
@@ -224,8 +302,9 @@
       btn.textContent = tab.label;
       btn.addEventListener("click", () => {
         activeConceptId = tab.id;
+        sliderIdx = 0;
         renderGalleryTabs();
-        renderGallery();
+        renderGallery(false);
       });
       tabsEl.appendChild(btn);
     });
@@ -241,17 +320,87 @@
     return btn;
   }
 
-  function renderGallery() {
+  function updateSliderStage(scrollThumbIntoView) {
+    const list = getFilteredGallery();
+    if (!list.length) return;
+    sliderIdx = ((sliderIdx % list.length) + list.length) % list.length;
+    const photo = list[sliderIdx];
+
+    const stage = document.getElementById("galleryStage");
+    const stageImg = document.getElementById("galleryStageImg");
+    const counter = document.getElementById("galleryStageCounter");
+    const caption = document.getElementById("galleryStageCaption");
+    const thumbsWrap = document.getElementById("galleryThumbs");
+
+    if (stage) stage.classList.toggle("is-landscape", photo.orientation === "landscape");
+    if (stageImg) {
+      stageImg.src = photo.src;
+      stageImg.alt = photo.caption;
+    }
+    if (counter) counter.textContent = `${sliderIdx + 1} / ${list.length}`;
+    if (caption) caption.textContent = photo.caption;
+
+    if (thumbsWrap) {
+      const thumbBtns = thumbsWrap.querySelectorAll(".gallery-thumb-btn");
+      thumbBtns.forEach((b, idx) => {
+        const active = idx === sliderIdx;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+        if (active && scrollThumbIntoView) {
+          b.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        }
+      });
+    }
+  }
+
+  function renderGallery(scrollThumbIntoView = false) {
+    const sliderWrap = document.getElementById("gallerySliderWrap");
     const container = document.getElementById("editorialGallery");
     const metaEl = document.getElementById("galleryConceptMeta");
-    if (!container) return;
-    container.innerHTML = "";
+    const thumbsWrap = document.getElementById("galleryThumbs");
+    if (!container || !sliderWrap) return;
 
     const concepts = DATA.photos.concepts || [];
     const allPhotos = DATA.photos.gallery || [];
+    const filtered = getFilteredGallery();
 
     if (activeConceptId === "all") {
-      if (metaEl) metaEl.textContent = `${concepts.length}가지 컨셉 · 총 ${allPhotos.length}장의 웨딩 화보`;
+      if (metaEl) metaEl.textContent = `${concepts.length}가지 컨셉 · 총 ${allPhotos.length}장`;
+    } else {
+      const selected = concepts.find((c) => c.id === activeConceptId);
+      if (metaEl) metaEl.textContent = selected ? `${selected.eng} · ${filtered.length}장` : "";
+    }
+
+    if (galleryViewMode === "slider") {
+      sliderWrap.style.display = "flex";
+      container.style.display = "none";
+
+      if (thumbsWrap) {
+        thumbsWrap.innerHTML = "";
+        filtered.forEach((photo, idx) => {
+          const tBtn = document.createElement("button");
+          tBtn.type = "button";
+          tBtn.role = "option";
+          tBtn.className = "gallery-thumb-btn" + (idx === sliderIdx ? " active" : "");
+          tBtn.setAttribute("aria-label", `${idx + 1}번째 사진: ${photo.caption}`);
+          tBtn.setAttribute("aria-selected", String(idx === sliderIdx));
+          tBtn.innerHTML = `<img src="${photo.src}" alt="" loading="lazy" />`;
+          tBtn.addEventListener("click", () => {
+            sliderIdx = idx;
+            updateSliderStage(true);
+          });
+          thumbsWrap.appendChild(tBtn);
+        });
+      }
+      updateSliderStage(scrollThumbIntoView);
+      return;
+    }
+
+    sliderWrap.style.display = "none";
+    container.style.display = "flex";
+    container.innerHTML = "";
+
+    if (activeConceptId === "all") {
       concepts.forEach((concept, cIdx) => {
         const groupPhotos = allPhotos.filter((p) => p.concept === concept.id);
         if (!groupPhotos.length) return;
@@ -274,17 +423,58 @@
         container.appendChild(block);
       });
     } else {
-      const selected = concepts.find((c) => c.id === activeConceptId);
-      const filtered = allPhotos.filter((p) => p.concept === activeConceptId);
-      if (metaEl) {
-        metaEl.textContent = selected ? `${selected.eng} · ${filtered.length}장` : "";
-      }
       const grid = document.createElement("div");
       grid.className = "gallery-grid";
       filtered.forEach((photo, idx) => {
         grid.appendChild(createGalleryCard(photo, filtered, idx));
       });
       container.appendChild(grid);
+    }
+  }
+
+  function initGalleryControls() {
+    document.querySelectorAll(".gallery-view-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.getAttribute("data-gallery-view");
+        if (!mode || mode === galleryViewMode) return;
+        galleryViewMode = mode;
+        document.querySelectorAll(".gallery-view-btn").forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-pressed", String(active));
+        });
+        renderGallery(false);
+      });
+    });
+
+    const stage = document.getElementById("galleryStage");
+    const stageImg = document.getElementById("galleryStageImg");
+    document.getElementById("galleryStagePrev")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      sliderIdx--;
+      updateSliderStage(true);
+    });
+    document.getElementById("galleryStageNext")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      sliderIdx++;
+      updateSliderStage(true);
+    });
+    stageImg?.addEventListener("click", () => {
+      openLightbox(getFilteredGallery(), sliderIdx);
+    });
+
+    if (stage) {
+      let touchStartX = 0;
+      stage.addEventListener("touchstart", (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+      stage.addEventListener("touchend", (e) => {
+        const delta = e.changedTouches[0].screenX - touchStartX;
+        if (Math.abs(delta) > 36) {
+          sliderIdx += delta < 0 ? 1 : -1;
+          updateSliderStage(true);
+        }
+      });
     }
   }
 
@@ -590,6 +780,28 @@
             <div class="account-number">${acc.bank} ${acc.number}</div>
           </div>
         `;
+        const actions = document.createElement("div");
+        actions.className = "account-actions";
+
+        if (acc.kakaopayUrl) {
+          const kp = document.createElement("a");
+          kp.className = "copy-mini-btn btn-kpay";
+          kp.href = acc.kakaopayUrl;
+          kp.target = "_blank";
+          kp.rel = "noopener noreferrer";
+          kp.textContent = "카카오페이";
+          actions.appendChild(kp);
+        }
+        if (acc.tossUrl) {
+          const ts = document.createElement("a");
+          ts.className = "copy-mini-btn btn-toss";
+          ts.href = acc.tossUrl;
+          ts.target = "_blank";
+          ts.rel = "noopener noreferrer";
+          ts.textContent = "토스";
+          actions.appendChild(ts);
+        }
+
         const copyBtn = document.createElement("button");
         copyBtn.type = "button";
         copyBtn.className = "copy-mini-btn";
@@ -597,7 +809,8 @@
         copyBtn.addEventListener("click", () => {
           copyText(acc.number, `${acc.name}님의 계좌번호가 복사되었습니다.`);
         });
-        row.appendChild(copyBtn);
+        actions.appendChild(copyBtn);
+        row.appendChild(actions);
         panel.appendChild(row);
       });
 
@@ -751,95 +964,31 @@
       };
 
       localStorage.setItem(STORAGE_KEYS.rsvp, JSON.stringify(payload));
+      if (DATA.rsvp?.webhookUrl) {
+        fetch(DATA.rsvp.webhookUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }).catch(() => {});
+      }
       renderSavedRsvp();
       closeModal(rsvpModal);
       showToast("참석 · 버스 수요조사가 저장되었습니다. 감사합니다!");
     });
   }
 
-  /* ---------- Video-Ready Cinematic Red Ribbon Opening ---------- */
-  function initRibbonIntro() {
-    const intro = document.getElementById("ribbonIntro");
-    const introVideo = document.getElementById("introVideo");
-    const introPhoto = document.getElementById("introPhoto");
+  /* ---------- Gentle Delayed Postcard RSVP Prompt ---------- */
+  function scheduleInitialRsvp() {
     const rsvpWelcomeModal = document.getElementById("rsvpWelcomeModal");
-    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let state = "idle"; // "idle" | "playing" | "done"
-
-    function maybeShowInitialRsvp() {
+    if (!rsvpWelcomeModal) return;
+    setTimeout(() => {
       const alreadySubmitted = Boolean(localStorage.getItem(STORAGE_KEYS.rsvp));
       const hideUntil = parseInt(localStorage.getItem(STORAGE_KEYS.rsvpHideUntil) || "0", 10);
-      if (!alreadySubmitted && Date.now() > hideUntil) {
+      const anyOpen = document.querySelector(".modal-backdrop.open, .lightbox.open");
+      if (!alreadySubmitted && Date.now() > hideUntil && !anyOpen) {
         openModal(rsvpWelcomeModal);
       }
-    }
-
-    if (!intro || reducedMotion) {
-      intro?.classList.add("is-hidden");
-      setBackgroundLocked(false);
-      setTimeout(maybeShowInitialRsvp, 200);
-      return;
-    }
-
-    setBackgroundLocked(true);
-
-    if (DATA.introStillUrl && introPhoto) {
-      introPhoto.src = DATA.introStillUrl;
-    }
-
-    if (DATA.introVideoUrl && introVideo) {
-      introVideo.src = DATA.introVideoUrl;
-      if (DATA.introStillUrl) introVideo.poster = DATA.introStillUrl;
-      introVideo.style.display = "block";
-      if (introPhoto) introPhoto.style.display = "none";
-      introVideo.addEventListener("ended", dismissIntro);
-    }
-
-    function dismissIntro() {
-      if (state === "done") return;
-      state = "done";
-      intro.classList.add("stage-exit");
-      setTimeout(() => {
-        if (introVideo) introVideo.pause();
-        intro.classList.add("is-hidden");
-        setBackgroundLocked(false);
-        setTimeout(maybeShowInitialRsvp, 180);
-      }, 450);
-    }
-
-    function startIntro() {
-      // Never interrupt if video is currently playing or already finished
-      if (state !== "idle") return;
-
-      // Start wedding BGM smoothly from this user gesture unless user explicitly paused
-      if (typeof window.__startWeddingBgm === "function") {
-        window.__startWeddingBgm();
-      }
-
-      if (DATA.introVideoUrl && introVideo) {
-        state = "playing";
-        intro.classList.add("is-playing");
-        introVideo.play().catch(() => {
-          dismissIntro();
-        });
-      } else {
-        dismissIntro();
-      }
-    }
-
-    function handleTap(e) {
-      if (e.type === "touchend") e.preventDefault();
-      startIntro();
-    }
-
-    intro.addEventListener("touchend", handleTap, { passive: false });
-    intro.addEventListener("click", handleTap);
-    intro.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        startIntro();
-      }
-    });
+    }, 1600);
   }
 
   /* ---------- Guestbook (iPhone iMessage Thread) ---------- */
@@ -1008,13 +1157,24 @@
       syncBgmUi(false);
     }
 
-    async function playBgm(showMessage) {
+    async function playBgm(showMessage, toastText) {
       if (!useSynthFallback && audioEl) {
         try {
           if (audioEl.readyState === 0) audioEl.load();
+          audioEl.volume = 0.05;
           await audioEl.play();
+          let stepVol = 0.05;
+          const fadeTimer = setInterval(() => {
+            if (audioEl.paused) {
+              clearInterval(fadeTimer);
+              return;
+            }
+            stepVol = Math.min(0.58, stepVol + 0.08);
+            audioEl.volume = stepVol;
+            if (stepVol >= 0.58) clearInterval(fadeTimer);
+          }, 80);
           syncBgmUi(true);
-          if (showMessage) showToast(`${DATA.bgmTitle} 재생 중`);
+          if (showMessage) showToast(toastText || `${DATA.bgmTitle} 재생 중`);
           return true;
         } catch {
           // If MP3 failed after user clicked toggle directly, gracefully fall back to synth
@@ -1026,7 +1186,7 @@
         }
       } else {
         if (startSynth()) {
-          if (showMessage) showToast(`${DATA.bgmTitle} 재생 중`);
+          if (showMessage) showToast(toastText || `${DATA.bgmTitle} 재생 중`);
           return true;
         }
         return false;
@@ -1046,6 +1206,21 @@
       playBgm(false);
     };
 
+    if (DATA.bgmAutoStartOnTap) {
+      const unlockOnce = async (e) => {
+        if (e.target && e.target.closest("#bgmToggleBtn")) return;
+        if (!isPlaying && !userPausedBgm) {
+          const started = await playBgm(true, `♪ ${DATA.bgmTitle} 재생 중 · 우측 상단에서 끌 수 있어요`);
+          if (started) {
+            document.removeEventListener("click", unlockOnce);
+          }
+        } else {
+          document.removeEventListener("click", unlockOnce);
+        }
+      };
+      document.addEventListener("click", unlockOnce);
+    }
+
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && isPlaying) {
         pauseBgm();
@@ -1062,6 +1237,21 @@
         if (!ok) {
           showToast("브라우저 오디오 재생을 시작할 수 없습니다.");
         }
+      }
+    });
+  }
+
+  /* ---------- Wedding Photo Long-Press / Drag Save Protection ---------- */
+  function initPhotoProtection() {
+    const protectedSelector = "#heroPhoto, #bridgePhoto, #interludePhoto, .gallery-stage img, #editorialGallery img, .gallery-thumbs img, #lightboxImg";
+    document.addEventListener("contextmenu", (e) => {
+      if (e.target && e.target.closest(protectedSelector)) {
+        e.preventDefault();
+      }
+    });
+    document.addEventListener("dragstart", (e) => {
+      if (e.target && e.target.closest(protectedSelector)) {
+        e.preventDefault();
       }
     });
   }
@@ -1152,16 +1342,19 @@
   /* ---------- Boot ---------- */
   populateContent();
   renderCalendar();
+  initCalendarActions();
   startCountdown();
   renderGalleryTabs();
-  renderGallery();
+  initGalleryControls();
+  renderGallery(false);
   initGuestPhotoUpload();
   initLightbox();
+  initPhotoProtection();
   renderAccounts();
   initModals();
   initGuestbook();
   initBgmPlayer();
   initSharingAndButtons();
   initScrollReveal();
-  initRibbonIntro();
+  scheduleInitialRsvp();
 })();

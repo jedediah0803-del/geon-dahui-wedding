@@ -32,20 +32,6 @@
   </button>
   <audio id="bgmAudio" playsinline loop preload="auto"></audio>
 
-  <!-- 오프닝 인트로 (동영상 또는 실사 리본 화보) -->
-  <div class="ribbon-intro" id="ribbonIntro" role="button" tabindex="0" aria-label="청첩장 열기">
-    <video id="introVideo" class="intro-media" muted playsinline preload="auto" style="display:none;"></video>
-    <img id="introPhoto" class="intro-media intro-kenburns" src="assets/images/intro-ribbon.jpg" alt="" />
-    <div class="intro-scrim" aria-hidden="true"></div>
-    <div class="intro-overlay">
-      <p class="intro-top-meta">2027. 03. 27 · JINJU</p>
-      <div class="intro-bottom-copy">
-        <p class="intro-couple">강 건 · 김 다 희</p>
-        <p class="intro-hint">화면을 터치해 초대장을 열어주세요</p>
-      </div>
-    </div>
-  </div>
-
   <main class="invitation-shell" id="invitationShell">
     <!-- 1. Framed Art-Print Editorial Cover -->
     <section class="hero-editorial" aria-label="메인 커버">
@@ -145,10 +131,15 @@
         </div>
 
         <p class="dday-caption" id="ddayCaption"></p>
+
+        <div class="calendar-save-actions">
+          <button type="button" class="btn-hairline-sm" id="downloadIcsBtn">캘린더에 저장 (.ics)</button>
+          <a class="btn-hairline-sm" id="googleCalLink" href="#" target="_blank" rel="noopener noreferrer">구글 캘린더 추가 ↗</a>
+        </div>
       </div>
     </section>
 
-    <!-- 4. 포토 화보 갤러리 (컨셉별 큐레이션) -->
+    <!-- 4. 포토 화보 갤러리 (슬라이드·썸네일 줄 & 컨셉별 모아보기) -->
     <section class="section reveal" id="gallerySection">
       <div class="section-header">
         <div class="section-eyebrow">GALLERY</div>
@@ -156,8 +147,27 @@
       </div>
 
       <div class="gallery-tabs" id="galleryTabs" role="tablist" aria-label="웨딩 화보 컨셉 선택"></div>
-      <p class="gallery-concept-meta" id="galleryConceptMeta"></p>
-      <div class="editorial-gallery" id="editorialGallery"></div>
+
+      <div class="gallery-toolbar">
+        <p class="gallery-concept-meta" id="galleryConceptMeta"></p>
+        <div class="gallery-view-toggle" role="group" aria-label="갤러리 보기 방식">
+          <button type="button" class="gallery-view-btn active" data-gallery-view="slider" aria-pressed="true">슬라이드</button>
+          <button type="button" class="gallery-view-btn" data-gallery-view="grid" aria-pressed="false">모아보기</button>
+        </div>
+      </div>
+
+      <div class="gallery-slider-wrap" id="gallerySliderWrap">
+        <div class="gallery-stage" id="galleryStage">
+          <img id="galleryStageImg" src="" alt="" />
+          <span class="gallery-stage-counter" id="galleryStageCounter">1 / 22</span>
+          <button type="button" class="gallery-stage-nav prev" id="galleryStagePrev" aria-label="이전 사진">‹</button>
+          <button type="button" class="gallery-stage-nav next" id="galleryStageNext" aria-label="다음 사진">›</button>
+        </div>
+        <p class="gallery-stage-caption" id="galleryStageCaption"></p>
+        <div class="gallery-thumbs" id="galleryThumbs" role="listbox" aria-label="사진 썸네일 목록"></div>
+      </div>
+
+      <div class="editorial-gallery" id="editorialGallery" style="display:none;"></div>
       <p class="gallery-hint">사진을 터치하면 크게 보실 수 있습니다.</p>
     </section>
 
@@ -181,6 +191,12 @@
           예식 날의 따뜻한 순간이나 함께한 사진을 올려주세요.<br />
           여러 장을 한 번에 선택해 담으실 수 있습니다.
         </p>
+
+        <div class="snap-steps-row" aria-label="사진 올리기 안내">
+          <span class="snap-step-pill">1. 이름 입력</span>
+          <span class="snap-step-pill">2. 사진 선택</span>
+          <span class="snap-step-pill">3. 앨범 담기</span>
+        </div>
 
         <div class="photo-upload-controls">
           <input class="imsg-mini-input" type="text" id="guestPhotoName" placeholder="올리는 분 성함 (선택)" maxlength="20" />
@@ -321,6 +337,12 @@
         <div class="rsvp-summary-box" id="rsvpSummaryBox"></div>
       </div>
     </section>
+
+    <!-- 에디토리얼 컷 사이 휴식 화보 -->
+    <figure class="editorial-interlude reveal">
+      <img id="interludePhoto" src="assets/images/wedding-13.jpg" alt="푸른 바다 위 화이트 아치에서의 두 사람" loading="lazy" />
+      <figcaption class="editorial-interlude-caption" id="interludeCaption">2027. 03. 27 — Under the Spring Sky</figcaption>
+    </figure>
 
     <!-- 7. 마음 전하실 곳 -->
     <section class="section reveal" id="accountsSection">
