@@ -23,3 +23,30 @@
 #guestPreview img {object-fit:contain;width:100%;height:65dvh}
 #guestPreview figcaption {overflow-wrap:anywhere;padding:12px 14px 0;font-size:14px}
 #guestPreview .modal-close {margin-left:auto;color:white;background:none;font-size:25px;width:48px;height:48px}
+
+/* Keep the cover in view as the attendance sheet rises from the lower edge. */
+#rsvpModal {
+  display:flex;visibility:hidden;pointer-events:none;
+  background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;
+  transition:visibility 0s linear .35s;
+}
+#rsvpModal::before {
+  content:"";position:absolute;inset:0;
+  background:rgba(25,22,18,.32);
+  backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+  opacity:0;transition:opacity .32s ease;
+}
+#rsvpModal .modal-sheet {
+  position:relative;
+  transform:translateY(calc(100% + 52px));
+  transition:transform .35s cubic-bezier(.4,0,.8,.4);
+}
+#rsvpModal.open {visibility:visible;pointer-events:auto;transition-delay:0s}
+#rsvpModal.open::before {opacity:1;transition-duration:.55s}
+#rsvpModal.open .modal-sheet {
+  transform:translateY(0);
+  transition:transform .72s cubic-bezier(.32,.12,.22,1);
+}
+@media (prefers-reduced-motion:reduce) {
+  #rsvpModal,#rsvpModal::before,#rsvpModal .modal-sheet {transition:none}
+}

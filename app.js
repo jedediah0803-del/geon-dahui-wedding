@@ -678,7 +678,11 @@
     reopen.onclick = show;
     window.addEventListener("coverready", () => {
       try { if (localStorage.getItem(sentKey)) return; } catch {}
-      if (!opened && !document.querySelector(".modal-backdrop.open,.lightbox.open,dialog[open]")) show();
+      // Let the cover stand on its own before the invitation sheet enters.
+      setTimeout(() => {
+        if (opened || scrollY > innerHeight / 3) return;
+        if (!document.querySelector(".modal-backdrop.open,.lightbox.open,dialog[open]")) show();
+      }, 1200);
     }, {once:true});
     rsvpModal.onkeydown = event => {
       if (event.key === "Escape") closeModal(rsvpModal);
@@ -923,11 +927,11 @@
     envelopeVideo.addEventListener("playing", () => { clearWatchdog(); preloadBloom(); }, { once: true });
 
     function awaitGesture() {
-      stage.querySelector(".touch-invite span").textContent = phase === "waiting-tap" ? "터치해서 청첩장 열기" : "터치해서 영상 재생";
+      stage.querySelector(".touch-invite span").textContent = phase === "waiting-tap" ? "두 사람의 봄 열기" : "터치해서 영상 재생";
       heroFrame.classList.add("intro-interactive");
       heroFrame.setAttribute("role","button");
       heroFrame.tabIndex = 0;
-      heroFrame.setAttribute("aria-label", "청첩장 영상 이어 보기");
+      heroFrame.setAttribute("aria-label", stage.querySelector(".touch-invite span").textContent);
       heroFrame.onkeydown = e => {
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); heroFrame.click(); }
       };
