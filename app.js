@@ -2,10 +2,6 @@
   const DATA = window.WEDDING_DATA;
   if (!DATA) return;
 
-  const STORAGE_KEYS = {
-    rsvp: "wedding_rsvp_20270327",
-  };
-
   function setBackgroundLocked(locked) {
     document.body.classList.toggle("scroll-locked", locked);
   }
@@ -60,7 +56,6 @@
   /* ---------- Populate Core Content ---------- */
   function populateContent() {
     const { couple, event, greeting, photos, transport, accounts } = DATA;
-    document.getElementById("localRsvpNote").hidden = Boolean(DATA.rsvp?.webhookUrl);
 
     document.title = DATA.meta.title;
     document.getElementById("heroTopDate").textContent = event.dateShort;
@@ -118,18 +113,13 @@
     fillTransport("transportKtxSummary", "transportKtxDetails", transport.ktx);
     fillTransport("transportBusSummary", "transportBusDetails", transport.bus);
 
-    document.getElementById("charterBadge").textContent = `ROUND-TRIP BUS · ${transport.charterBus.badge}`;
-    document.getElementById("charterTitle").textContent = transport.charterBus.title;
-    document.getElementById("charterDesc").textContent = transport.charterBus.description;
-
-    if (transport.charterBus.externalFormUrl) {
-      const wrap = document.getElementById("externalBusFormWrap");
-      const link = document.getElementById("externalBusFormLink");
-      wrap.style.display = "block";
-      link.href = transport.charterBus.externalFormUrl;
-    }
-
-    document.getElementById("accountsNotice").textContent = accounts.notice;
+    document.getElementById("calendarPlace").textContent = event.venueName + " " + event.hallName;
+    const mapDialog = document.getElementById("venueDetail");
+    document.getElementById("venuePlan").onclick = () => {
+      mapDialog.showModal();
+      const view = mapDialog.querySelector(".venue-scroll");
+      view.scrollLeft = view.scrollWidth * (540 / 888) - view.clientWidth / 2;
+    };
   }
 
   /* ---------- Editorial Hairline Calendar & Typographic D-Day ---------- */
@@ -191,7 +181,8 @@
       document.getElementById("ddayMinutes").textContent = String(mins).padStart(2, "0");
       document.getElementById("ddaySeconds").textContent = String(secs).padStart(2, "0");
 
-      captionEl.innerHTML = `강건 ♥ 김다희의 결혼식이 <strong>${days}일</strong> 남았습니다.`;
+      const until = Math.floor((target + 32400000) / 86400000) - Math.floor((now + 32400000) / 86400000);
+      captionEl.innerHTML = until ? `두 사람의 결혼식까지 <strong>${until}일</strong> 남았습니다.` : "오늘, 두 사람이 결혼합니다.";
     }
 
     update();
@@ -274,6 +265,25 @@
     const strip = document.getElementById("filmstrip");
     const photos = DATA.photos.gallery;
     const counter = document.getElementById("photoCount");
+    const grid = document.getElementById("albumGrid");
+    const toggle = document.getElementById("showAlbum");
+    let selected = 0;
+    toggle.onclick = () => {
+      const opening = grid.hidden;
+      if (opening) selected = Math.max(0, Math.min(photos.length - 1, index()));
+      grid.hidden = !opening;
+      strip.hidden = opening;
+      counter.parentElement.hidden = opening;
+      toggle.setAttribute("aria-expanded", String(opening));
+      toggle.querySelector("span").textContent = opening ? "한 장씩" : "전체 보기";
+      if (opening) {
+        const thumb = grid.children[selected];
+        grid.scrollTop = thumb.offsetTop - (grid.clientHeight - thumb.offsetHeight) / 2;
+      } else {
+        strip.scrollTo({left:selected * strip.clientWidth, behavior:"instant"});
+        counter.textContent = countLabel(selected, photos.length);
+      }
+    };
     photos.forEach((photo, i) => {
       const button = document.createElement("button");
       button.type = "button";
@@ -282,9 +292,16 @@
       image.loading = "lazy";
       image.src = photo.src;
       image.alt = photo.caption;
+      if (photo.orientation === "landscape") image.classList.add("wide-print");
       button.append(image);
       button.onclick = () => openLightbox(photos, i);
       strip.append(button);
+      const thumb = button.cloneNode(true);
+      thumb.onclick = () => {
+        selected = i;
+        openLightbox(photos, i);
+      };
+      grid.append(thumb);
     });
     const index = () => Math.round(strip.scrollLeft / strip.clientWidth);
     function step(direction) {
@@ -309,6 +326,10 @@
 
   function closeLightbox() {
     closeModal(document.getElementById("lightbox"));
+    if (currentLightboxList === DATA.photos.gallery) {
+      const strip = document.getElementById("filmstrip");
+      if (!strip.hidden) strip.scrollTo({left:currentPhotoIdx * strip.clientWidth, behavior:"instant"});
+    }
   }
 
   function updateLightbox() {
@@ -355,218 +376,164 @@
     });
   }
 
-  /* ---------- Guest Photo Upload (IndexedDB Persistent Snap Album) ---------- */
+  function formToken() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,"0")).join("");
+  }
+
+  // Re-encode in the browser to strip location metadata before sharing.
+  async function photoSizes(file) {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.src = url;
+    const canvas = document.createElement("canvas");
+    function jpeg(edge, byteLimit) {
+      const ratio = Math.min(1, edge / Math.max(img.naturalWidth, img.naturalHeight));
+      canvas.width = Math.max(1, Math.round(ratio * img.naturalWidth));
+      canvas.height = Math.max(1, Math.round(ratio * img.naturalHeight));
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      for (const quality of [.88,.78,.66,.52,.39,.25]) {
+        const data = canvas.toDataURL("image/jpeg",quality);
+        if (data.startsWith("data:image/jpeg;base64,") && data.length * .75 <= byteLimit) return data;
+      }
+      throw new Error("Image too large");
+    }
+    try {
+      await img.decode();
+      return { image:jpeg(1600,1500000), thumb:jpeg(300,50000) };
+    } finally {
+      canvas.width = canvas.height = 0;
+      URL.revokeObjectURL(url);
+    }
+  }
+
   function initGuestPhotoUpload() {
-    const cfg = DATA.guestUpload || {};
-    const noticeEl = document.getElementById("guestUploadNotice");
+    const grid = document.getElementById("guestPhotoGrid");
+    const status = document.getElementById("guestPhotoStatus");
+    const input = document.getElementById("guestPhotoInput");
     const nameInput = document.getElementById("guestPhotoName");
-    const fileInput = document.getElementById("guestPhotoInput");
-    const pickBtn = document.getElementById("guestPhotoPickBtn");
-    const albumWrap = document.getElementById("sharedAlbumWrap");
-    const albumLink = document.getElementById("sharedAlbumLink");
-    const statusEl = document.getElementById("guestPhotoStatus");
-    const gridEl = document.getElementById("guestPhotoGrid");
-
-    if (!fileInput || !pickBtn || !gridEl) return;
-
-    if (cfg.notice && noticeEl) noticeEl.textContent = cfg.notice;
-    if (cfg.sharedAlbumUrl && albumWrap && albumLink) {
-      albumWrap.style.display = "block";
-      albumLink.href = cfg.sharedAlbumUrl;
+    const choose = document.getElementById("guestPhotoPickBtn");
+    const more = document.getElementById("guestMore");
+    const reload = document.getElementById("guestReload");
+    const dialog = document.getElementById("guestPreview");
+    const photo = dialog.querySelector("img");
+    const caption = dialog.querySelector("figcaption");
+    const del = document.getElementById("guestDelete");
+    const key = id => "weddingPhotoOwner_" + id;
+    let selected, busy = false, generation = 0;
+    const tokens = new Map();
+    function owner(id) {
+      try { return tokens.get(id) || localStorage.getItem(key(id)); }
+      catch { return tokens.get(id); }
     }
-
-    const DB_NAME = "wedding_guest_snaps_20270327";
-    const STORE_NAME = "photos";
-    let memoryFallback = [];
-
-    function openSnapDb() {
-      return new Promise((resolve, reject) => {
-        if (!("indexedDB" in window)) {
-          reject(new Error("no-idb"));
-          return;
+    dialog.querySelector(".modal-close").onclick = () => dialog.close();
+    dialog.onclose = () => {
+      selected = null;
+      photo.removeAttribute("src");
+      setBackgroundLocked(false);
+    };
+    async function preview(item) {
+      selected = item;
+      photo.src = item.thumb;
+      caption.textContent = "사진을 불러오고 있어요.";
+      del.hidden = !owner(item.id);
+      del.disabled = false;
+      dialog.showModal();
+      setBackgroundLocked(true);
+      try {
+        const {image} = await window.weddingRequest({action:"photo",id:item.id});
+        if (!image?.startsWith("data:image/jpeg;base64,")) throw new Error();
+        if (selected !== item) return;
+        photo.src = image;
+        caption.textContent = item.name;
+      } catch {
+        if (selected === item) caption.textContent = "큰 사진을 불러오지 못했어요.";
+      }
+    }
+    del.onclick = async () => {
+      const item = selected, secret = owner(item.id);
+      if (!secret || !confirm("공유 앨범에서 이 사진을 삭제할까요?")) return;
+      del.disabled = true;
+      try {
+        const result = await window.weddingRequest({action:"removePhoto",id:item.id,secret});
+        if (!result.ok) throw new Error();
+        tokens.delete(item.id);
+        try { localStorage.removeItem(key(item.id)); } catch {}
+        if (selected === item) dialog.close();
+        load();
+      } catch {
+        if (selected === item) {
+          caption.textContent = "삭제되지 않았어요. 다시 시도해 주세요.";
+          del.disabled = false;
         }
-        const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains(STORE_NAME)) {
-            db.createObjectStore(STORE_NAME, { keyPath: "id" });
-          }
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
+      }
+    };
+    function tile(item) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "guest-photo-tile";
+      const img = new Image();
+      img.src = item.thumb;
+      img.alt = (item.name || "하객") + " 님의 사진 크게 보기";
+      btn.append(img);
+      btn.onclick = () => preview(item);
+      return btn;
     }
-
-    async function loadPhotos() {
+    async function load(append=false) {
+      if (busy) return;
+      const current = ++generation;
+      more.disabled = reload.disabled = true;
+      status.textContent = "사진을 불러오고 있어요.";
       try {
-        const db = await openSnapDb();
-        return await new Promise((resolve, reject) => {
-          const tx = db.transaction(STORE_NAME, "readonly");
-          const req = tx.objectStore(STORE_NAME).getAll();
-          req.onsuccess = () => resolve((req.result || []).sort((a, b) => b.createdAt - a.createdAt));
-          req.onerror = () => reject(req.error);
-        });
+        const result = await window.weddingRequest({action:"photos",offset:append ? grid.childElementCount : 0});
+        if (generation !== current) return;
+        const tiles = result.photos.map(tile);
+        if (append) grid.append(...tiles);
+        else grid.replaceChildren(...tiles);
+        more.hidden = !result.more;
+        status.textContent = grid.childElementCount ? "" : "첫 사진을 남겨 주세요.";
       } catch {
-        return [...memoryFallback];
+        if (generation === current) status.textContent = "앨범을 불러오지 못했어요. 새로고침해 주세요.";
+      } finally {
+        if (generation === current) more.disabled = reload.disabled = false;
       }
     }
-
-    async function savePhoto(entry) {
-      try {
-        const db = await openSnapDb();
-        await new Promise((resolve, reject) => {
-          const tx = db.transaction(STORE_NAME, "readwrite");
-          tx.objectStore(STORE_NAME).put(entry);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
-        });
-      } catch {
-        memoryFallback.unshift(entry);
-      }
-    }
-
-    async function deletePhoto(id) {
-      try {
-        const db = await openSnapDb();
-        await new Promise((resolve, reject) => {
-          const tx = db.transaction(STORE_NAME, "readwrite");
-          tx.objectStore(STORE_NAME).delete(id);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
-        });
-      } catch {
-        memoryFallback = memoryFallback.filter((p) => p.id !== id);
-      }
-    }
-
-    function compressImageToDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error("read-failed"));
-        reader.onload = () => {
-          const img = new Image();
-          img.onerror = () => reject(new Error("img-failed"));
-          img.onload = () => {
-            const maxDim = 1280;
-            let { width, height } = img;
-            if (width > maxDim || height > maxDim) {
-              if (width >= height) {
-                height = Math.round((height * maxDim) / width);
-                width = maxDim;
-              } else {
-                width = Math.round((width * maxDim) / height);
-                height = maxDim;
-              }
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL("image/jpeg", 0.82));
-          };
-          img.src = reader.result;
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    async function renderUploadedPhotos() {
-      const photos = await loadPhotos();
-      gridEl.innerHTML = "";
-      if (!photos.length) {
-        statusEl.textContent = "아직 올라온 사진이 없습니다. 첫 사진을 남겨보세요!";
-        return;
-      }
-
-      statusEl.textContent = `지금까지 ${photos.length}장의 사진이 담겼습니다. (터치해 크게 보기)`;
-      const lightboxItems = photos.map((p) => ({
-        src: p.dataUrl,
-        caption: p.author ? `${p.author}님이 올린 사진` : "하객 스냅 사진"
-      }));
-
-      photos.forEach((p, idx) => {
-        const tile = document.createElement("div");
-        tile.className = "guest-photo-tile";
-
-        const img = document.createElement("img");
-        img.src = p.dataUrl;
-        img.alt = p.author ? `${p.author}님의 사진` : "하객 업로드 사진";
-        img.addEventListener("click", () => openLightbox(lightboxItems, idx));
-        tile.appendChild(img);
-
-        if (p.author) {
-          const badge = document.createElement("span");
-          badge.className = "guest-photo-author";
-          badge.textContent = p.author;
-          tile.appendChild(badge);
-        }
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "guest-photo-del";
-        delBtn.setAttribute("aria-label", "사진 삭제");
-        delBtn.textContent = "×";
-        delBtn.addEventListener("click", async (e) => {
-          e.stopPropagation();
-          await deletePhoto(p.id);
-          await renderUploadedPhotos();
-          showToast("올린 사진을 삭제했습니다.");
-        });
-        tile.appendChild(delBtn);
-
-        gridEl.appendChild(tile);
-      });
-    }
-
-    pickBtn.addEventListener("click", () => fileInput.click());
-
-    fileInput.addEventListener("change", async () => {
-      const files = Array.from(fileInput.files || []).filter((f) => f.type.startsWith("image/"));
-      if (!files.length) return;
-
-      const author = nameInput.value.trim();
-      pickBtn.disabled = true;
-      pickBtn.textContent = "사진 담는 중...";
-
-      let added = 0;
-      for (let i = 0; i < files.length; i++) {
+    reload.onclick = () => load();
+    more.onclick = () => load(true);
+    choose.onclick = () => input.click();
+    input.onchange = async () => {
+      const files = Array.from(input.files);
+      input.value = "";
+      if (!files.length || busy || !confirm("선택한 사진 " + files.length + "장을 청첩장을 보는 모든 분께 공개할까요?")) return;
+      generation++;
+      busy = reload.disabled = more.disabled = choose.disabled = nameInput.disabled = true;
+      let saved = 0;
+      const failed = [];
+      for (const [i,file] of files.entries()) {
+        status.textContent = "사진을 올리는 중입니다. " + (i+1) + " / " + files.length;
+        const id = formToken(), secret = formToken();
         try {
-          const dataUrl = await compressImageToDataUrl(files[i]);
-          const entry = {
-            id: `snap-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
-            author,
-            fileName: files[i].name,
-            dataUrl,
-            createdAt: Date.now() + i
-          };
-          await savePhoto(entry);
-          added++;
-
-          if (cfg.uploadEndpoint) {
-            fetch(cfg.uploadEndpoint, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(entry)
-            }).catch(() => {});
-          }
-        } catch {
-          // Skip unreadable image file
-        }
+          const sizes = await photoSizes(file);
+          tokens.set(id,secret);
+          try { localStorage.setItem(key(id),secret); } catch {}
+          const result = await window.weddingRequest({action:"upload",id,secret,name:nameInput.value.trim(),...sizes});
+          if (!result.ok) throw new Error();
+          saved++;
+        } catch { failed.push(i+1); }
       }
-
-      fileInput.value = "";
-      pickBtn.disabled = false;
-      pickBtn.textContent = "사진 선택해서 올리기";
-      await renderUploadedPhotos();
-      if (added > 0) {
-        showToast(`${added}장의 사진이 올라갔습니다!`);
-      } else {
-        showToast("사진을 불러오지 못했습니다. 다른 이미지로 시도해주세요.");
-      }
-    });
-
-    renderUploadedPhotos();
+      busy = reload.disabled = more.disabled = choose.disabled = nameInput.disabled = false;
+      document.getElementById("guestUploadResult").textContent = failed.length
+        ? failed.join(", ") + "번째 사진의 등록을 확인하지 못했어요. 앨범을 확인해 주세요."
+        : saved + "장을 공유했어요.";
+      await load();
+    };
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) load();
+      },{rootMargin:"40% 0px"}).observe(grid);
+    } else load();
   }
 
   /* ---------- Accounts Accordion ---------- */
@@ -588,10 +555,19 @@
       trigger.type = "button";
       trigger.className = "accordion-trigger";
       trigger.innerHTML = `<span>${group.title}</span><span class="accordion-chevron">▾</span>`;
-      trigger.addEventListener("click", () => item.classList.toggle("open"));
+      trigger.setAttribute("aria-expanded", "false");
+      trigger.addEventListener("click", () => {
+        trigger.setAttribute("aria-expanded", String(item.classList.toggle("open")));
+      });
 
       const panel = document.createElement("div");
       panel.className = "accordion-panel";
+      if (DATA.accounts.notice) {
+        const notice = document.createElement("p");
+        notice.className = "account-note";
+        notice.textContent = DATA.accounts.notice;
+        panel.appendChild(notice);
+      }
 
       group.list.forEach((acc) => {
         const row = document.createElement("div");
@@ -631,7 +607,7 @@
         copyBtn.addEventListener("click", () => {
           copyText(acc.number, `${acc.name}님의 계좌번호가 복사되었습니다.`);
         });
-        actions.appendChild(copyBtn);
+        if (!acc.bank.includes("예시")) actions.appendChild(copyBtn);
         row.appendChild(actions);
         panel.appendChild(row);
       });
@@ -681,105 +657,80 @@
       }, { passive: false });
     });
 
-    document.getElementById("openContactBtn").addEventListener("click", () => {
-      const { groom, bride } = DATA.couple;
-      const body = document.getElementById("contactModalBody");
-      const rows = [
-        { label: "신랑", name: groom.name, phone: groom.phone },
-        { label: "신랑 아버지", name: groom.father, phone: "" },
-        { label: "신랑 어머니", name: groom.mother, phone: "" },
-        { label: "신부", name: bride.name, phone: bride.phone },
-        { label: "신부 아버지", name: bride.father, phone: "" },
-        { label: "신부 어머니", name: bride.mother, phone: "" }
-      ];
 
-      body.innerHTML = rows.map((r) => `
-        <div class="account-row">
-          <div class="account-info">
-            <div class="account-holder">${r.label} · ${r.name}</div>
-            <div class="account-number">${r.phone || "연락처 추후 등록 예정"}</div>
-          </div>
-          ${r.phone
-            ? `<a class="copy-mini-btn" style="text-decoration:none;" href="tel:${r.phone}">전화</a>`
-            : `<button type="button" class="copy-mini-btn" disabled style="opacity:0.5;cursor:default;">예정</button>`}
-        </div>
-      `).join("");
-
-      openModal(document.getElementById("contactModal"));
-    });
 
     const rsvpModal = document.getElementById("rsvpModal");
-    const charterCheck = document.getElementById("rsvpCharterCheck");
-    const charterSeatsWrap = document.getElementById("charterSeatsWrap");
-    const phoneInput = document.getElementById("rsvpPhone");
-    const countSelect = document.getElementById("rsvpCount");
-    const countCustomWrap = document.getElementById("rsvpCountCustomWrap");
-    const countCustomInput = document.getElementById("rsvpCountCustom");
-
-    document.getElementById("openRsvpBtn").addEventListener("click", () => {
+    const form = document.getElementById("rsvpForm");
+    const charter = document.getElementById("rsvpCharterCheck");
+    const phone = document.getElementById("rsvpPhone");
+    const count = document.getElementById("rsvpCount");
+    const custom = document.getElementById("rsvpCountCustom");
+    const submit = form.querySelector("button[type=submit]");
+    const reopen = document.getElementById("openRsvpBtn");
+    const sentKey = "weddingRsvpDelivered_20270327";
+    let opened = false, pending;
+    function show() {
+      opened = true;
       openModal(rsvpModal);
-    });
-
-    countSelect.addEventListener("change", () => {
-      const isCustom = countSelect.value === "기타";
-      countCustomWrap.style.display = isCustom ? "block" : "none";
-      countCustomInput.required = isCustom;
-      if (isCustom) countCustomInput.focus();
-    });
-
-    charterCheck.addEventListener("change", () => {
-      const checked = charterCheck.checked;
-      charterSeatsWrap.style.display = checked ? "block" : "none";
-      phoneInput.required = checked;
-    });
-
-    function renderSavedRsvp() {
-      const raw = localStorage.getItem(STORAGE_KEYS.rsvp);
-      const box = document.getElementById("rsvpSummaryBox");
-      if (!raw || !box) return;
-      try {
-        const d = JSON.parse(raw);
-        box.classList.add("visible");
-        box.innerHTML = `<strong>전달 완료 (${d.side} · ${d.name})</strong><br />${d.attend} · ${d.count} · ${d.meal}` +
-          (d.charter ? `<br />서울/경기 왕복 전세버스: 탑승 희망${d.charterNote ? ` (${d.charterNote})` : ""}` : "");
-      } catch {
-        box.classList.remove("visible");
-      }
+      rsvpModal.querySelector(".modal-sheet").scrollTop = 0;
+      rsvpModal.querySelector(".modal-close").focus({preventScroll:true});
     }
-
-    renderSavedRsvp();
-
-    document.getElementById("rsvpForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const rawCount = countSelect.value;
-      const finalCount = rawCount === "기타"
-        ? `${Math.max(1, parseInt(countCustomInput.value || "1", 10))}명`
-        : rawCount;
-
+    reopen.onclick = show;
+    window.addEventListener("coverready", () => {
+      try { if (localStorage.getItem(sentKey)) return; } catch {}
+      if (!opened && !document.querySelector(".modal-backdrop.open,.lightbox.open,dialog[open]")) show();
+    }, {once:true});
+    rsvpModal.onkeydown = event => {
+      if (event.key === "Escape") closeModal(rsvpModal);
+    };
+    function sync() {
+      const attending = form.elements.attend.value === "참석";
+      count.closest(".form-field").hidden = !attending;
+      charter.closest(".form-field").hidden = !attending;
+      custom.disabled = !attending || count.value !== "기타";
+      custom.required = !custom.disabled;
+      document.getElementById("rsvpCountCustomWrap").hidden = custom.disabled;
+      phone.disabled = !attending || !charter.checked;
+      phone.required = !phone.disabled;
+      document.getElementById("charterSeatsWrap").hidden = phone.disabled;
+    }
+    form.onchange = sync;
+    sync();
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      const attending = form.elements.attend.value === "참석";
+      const bus = attending && charter.checked;
       const payload = {
-        side: document.querySelector('input[name="side"]:checked')?.value || "신랑측",
-        name: document.getElementById("rsvpName").value.trim(),
-        phone: charterCheck.checked ? phoneInput.value.trim() : "",
-        attend: document.querySelector('input[name="attend"]:checked')?.value || "참석",
-        count: finalCount,
-        meal: document.getElementById("rsvpMeal").value,
-        charter: charterCheck.checked,
-        charterNote: charterCheck.checked ? document.getElementById("rsvpCharterSeats").value.trim() : "",
-        submittedAt: new Date().toISOString()
+        side:form.elements.side.value, name:document.getElementById("rsvpName").value.trim(),
+        attend:form.elements.attend.value,
+        count:attending ? (count.value === "기타" ? Number(custom.value) : parseInt(count.value,10)) : 0,
+        meal:attending ? document.getElementById("rsvpMeal").value : "식사 안 함",
+        charter:bus, phone:bus ? phone.value.replace(/[+\s()-]/g,"") : "",
+        charterNote:bus ? document.getElementById("rsvpCharterSeats").value.trim() : ""
       };
-
-      localStorage.setItem(STORAGE_KEYS.rsvp, JSON.stringify(payload));
-      if (DATA.rsvp?.webhookUrl) {
-        fetch(DATA.rsvp.webhookUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        }).catch(() => {});
+      if (!payload.name) return showToast("성함을 입력해 주세요.");
+      if (bus && !/^\d{9,15}$/.test(payload.phone)) return showToast("연락처를 확인해 주세요.");
+      const signature = JSON.stringify(payload);
+      if (pending?.signature !== signature) pending = {id:formToken(),signature};
+      for (const el of form.elements) el.disabled = true;
+      submit.textContent = "전달 중…";
+      try {
+        const result = await window.weddingRequest({action:"rsvp",id:pending.id,...payload});
+        if (!result.ok) throw new Error();
+        try { localStorage.setItem(sentKey,"1"); } catch {}
+        pending = null;
+        form.reset();
+        closeModal(rsvpModal);
+        showToast(bus ? "참석 여부와 버스 신청을 전달했습니다." : "참석 여부를 전달했습니다.");
+      } catch {
+        showToast("접수를 확인하지 못했어요. 다시 시도해 주세요.");
+      } finally {
+        for (const el of form.elements) el.disabled = false;
+        submit.textContent = "전달하기";
+        sync();
       }
-      renderSavedRsvp();
-      closeModal(rsvpModal);
-      showToast("참석 · 버스 수요조사가 저장되었습니다. 감사합니다!");
-    });
+    };
   }
 
   /* ---------- 2-Stage 3:4 Silent Hero Intro Over Cover Photo ---------- */
@@ -790,11 +741,16 @@
     const stage = document.getElementById("introStage");
     const introCfg = DATA.heroIntro || {};
     const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function signalCover() {
+      document.body.classList.remove("intro-running");
+      requestAnimationFrame(() => window.dispatchEvent(new Event("coverready")));
+    }
 
-    if (!stage || !heroFrame || !envelopeVideo || !bloomVideo || !introCfg.envelopeVideoUrl || !introCfg.bloomVideoUrl || reducedMotion) {
+    if (location.hash || scrollY > 4 || !stage || !heroFrame || !envelopeVideo || !bloomVideo || !introCfg.envelopeVideoUrl || !introCfg.bloomVideoUrl || reducedMotion) {
       if (stage) stage.hidden = true;
       envelopeVideo?.classList.add("is-hidden");
       bloomVideo?.classList.add("is-hidden");
+      signalCover();
       return;
     }
 
@@ -820,7 +776,8 @@
 
     // A full-height presentation on phones. The inline photo always reserves its final space.
     const portrait = matchMedia("(max-aspect-ratio: 4/5)");
-    stage.classList.toggle("immersive", scrollY < 4 && !location.hash);
+    stage.classList.add("immersive");
+    document.body.classList.add("intro-running");
 
     // "playing-envelope" | "needs-tap-envelope" | "waiting-tap" | "playing-bloom" | "done"
     let phase = "playing-envelope";
@@ -842,13 +799,14 @@
       clearWatchdog();
       detachListeners();
       stopWaiting();
-      window.removeEventListener("scroll", skipOnScroll);
+
       document.removeEventListener("keydown", skipWithEscape);
-      portrait.removeEventListener("change", fallbackToHero);
+
       stage.hidden = true;
       document.body.classList.remove("cover-landing");
       envelopeVideo.pause();
       bloomVideo.pause();
+      signalCover();
     }
 
     function cleanupToHero() {
@@ -878,17 +836,10 @@
     function fallbackToHero() {
       if (!settled) finishIntro();
     }
-    function skipOnScroll() {
-      if (scrollY > 8) fallbackToHero();
-    }
     function skipWithEscape(e) {
-      if (e.key === "Escape") fallbackToHero();
+      if (e.key === "Escape" && envelopeVideo.ended) fallbackToHero();
     }
-    if (stage.classList.contains("immersive")) {
-      window.addEventListener("scroll", skipOnScroll, { passive: true });
-      document.addEventListener("keydown", skipWithEscape);
-      portrait.addEventListener("change", fallbackToHero);
-    }
+    document.addEventListener("keydown", skipWithEscape);
 
     // The second clip starts with a 2.8% larger print, 12px right and 14px down.
     // Match its frame while waiting so a tap only starts playback, with no seek.
@@ -909,7 +860,8 @@
     }
     bloomVideo.addEventListener("loadeddata", alignPrint);
     function startBloom() {
-      if (phase !== "waiting-tap" || settled) return;
+      if (phase !== "waiting-tap" || settled || !envelopeVideo.ended) return;
+      if (bloomVideo.error) return fallbackToHero();
       phase = "playing-bloom";
       stopWaiting();
       detachListeners();
@@ -929,6 +881,10 @@
       bloomVideo.play().catch(fallbackToHero);
     }
 
+    let pointerBeganBeforeEnd = false;
+    heroFrame.addEventListener("pointerdown", () => {
+      pointerBeganBeforeEnd = !envelopeVideo.ended;
+    });
     function handleIntroTap(e) {
       if (settled) return;
       const target = e.target;
@@ -944,18 +900,30 @@
         stopWaiting();
         loadWatchdog = setTimeout(fallbackToHero, 12000);
         envelopeVideo.play().catch(fallbackToHero);
-      } else if (phase === "waiting-tap") {
+      } else if (phase === "waiting-tap" && (e.detail === 0 || !pointerBeganBeforeEnd)) {
         startBloom();
       }
     }
 
     envelopeVideo.addEventListener("error", fallbackToHero);
-    bloomVideo.addEventListener("error", fallbackToHero);
+    bloomVideo.addEventListener("error", () => {
+      if (phase === "playing-bloom") fallbackToHero();
+    });
+    // Avoid trapping visitors in an unusable player on a stalled connection.
+    for (const video of [envelopeVideo,bloomVideo]) {
+      video.addEventListener("waiting", () => {
+        if (video.paused || video.ended || settled) return;
+        clearWatchdog();
+        loadWatchdog = setTimeout(fallbackToHero, 18000);
+      });
+      video.addEventListener("playing", clearWatchdog);
+    }
 
 
     envelopeVideo.addEventListener("playing", () => { clearWatchdog(); preloadBloom(); }, { once: true });
 
     function awaitGesture() {
+      stage.querySelector(".touch-invite span").textContent = phase === "waiting-tap" ? "터치해서 청첩장 열기" : "터치해서 영상 재생";
       heroFrame.classList.add("intro-interactive");
       heroFrame.setAttribute("role","button");
       heroFrame.tabIndex = 0;
@@ -1008,110 +976,137 @@
     }
   }
 
-  /* Public guestbook. Never upload drafts from the old device-only guestbook. */
+  window.weddingRequest = async function(payload) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 45000);
+    try {
+      const res = await fetch(DATA.guestbookUrl, {
+        method:payload ? "POST" : "GET", credentials:"omit", referrerPolicy:"no-referrer",
+        cache:"no-store", signal:controller.signal, body:payload ? JSON.stringify(payload) : undefined
+      });
+      if (!res.ok) throw new Error("offline");
+      const result = await res.json();
+      if (result.error) throw new Error(result.error);
+      return result;
+    } finally { clearTimeout(timeout); }
+  };
+
   function initGuestbook() {
     const form = document.getElementById("guestbookForm");
     const submit = form.querySelector("button");
-    const text = document.getElementById("letterText");
-    const author = document.getElementById("letterName");
-    const count = document.getElementById("letterCount");
+    const list = document.getElementById("letterList");
     const prev = document.getElementById("letterPrev");
     const next = document.getElementById("letterNext");
     const retry = document.getElementById("letterRetry");
-    let entries = [], index = 0, loading = false, revision = 0, visible = false;
-    let pending;
+    const keys = new Map();
+    const key = id => "letterOwner_" + id;
+    function owner(id) {
+      try { return keys.get(id) || localStorage.getItem(key(id)); }
+      catch { return keys.get(id); }
+    }
+    let entries = [], page = 0, revision = 0, visible = false, loading = false, busy = false, pending;
     function render() {
-      const item = entries[index];
-      text.textContent = item ? item.message : "두 사람에게 첫 축하 글을 남겨 주세요.";
-      author.textContent = item ? item.name : "";
-      count.textContent = item ? countLabel(index, entries.length) : "";
-      prev.parentElement.hidden = entries.length < 2;
-    }
-    function move(step) {
-      index = (index + step + entries.length) % entries.length;
-      render();
-    }
-    prev.onclick = () => move(-1);
-    next.onclick = () => move(1);
-
-    async function request(entry) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 18000);
-      try {
-        const response = await fetch(DATA.guestbookUrl, {
-          credentials:"omit", referrerPolicy:"no-referrer", cache:"no-store",
-          signal:controller.signal, method:entry ? "POST" : "GET",
-          body:entry ? JSON.stringify(entry) : undefined
-        });
-        if (!response.ok) throw new Error("Guestbook unavailable");
-        return await response.json();
-      } finally {
-        clearTimeout(timer);
+      const pages = Math.ceil(entries.length/3);
+      page = Math.min(page, Math.max(0,pages-1));
+      prev.parentElement.hidden = pages < 2;
+      document.getElementById("letterCount").textContent = countLabel(page, pages);
+      list.replaceChildren();
+      if (!entries.length) list.textContent = "두 사람에게 첫 축하 글을 남겨 주세요.";
+      for (const row of entries.slice(page*3,page*3+3)) {
+        const article = document.createElement("article");
+        const by = document.createElement("strong");
+        by.textContent = row.name;
+        const message = document.createElement("p");
+        message.textContent = row.message;
+        article.append(by);
+        const secret = owner(row.id);
+        if (secret) {
+          const del = document.createElement("button");
+          del.type = "button";
+          del.textContent = "삭제";
+          del.setAttribute("aria-label", "내 축하 글 삭제");
+          del.onclick = async () => {
+            if (busy || !confirm("작성한 축하 글을 삭제할까요?")) return;
+            revision++;
+            busy = del.disabled = true;
+            try {
+              const r = await window.weddingRequest({action:"removeLetter",id:row.id,secret});
+              if (!r.ok) throw new Error();
+              keys.delete(row.id);
+              try { localStorage.removeItem(key(row.id)); } catch {}
+              entries = entries.filter(x => x.id !== row.id);
+              render();
+              showToast("축하 글을 삭제했습니다.");
+            } catch { showToast("삭제하지 못했어요. 다시 시도해 주세요."); }
+            finally { busy = del.disabled = false; }
+          };
+          article.append(del);
+        }
+        article.append(message);
+        list.append(article);
       }
     }
+    prev.onclick = () => { page = (page || Math.ceil(entries.length/3))-1; render(); };
+    next.onclick = () => { page = (page+1)%Math.ceil(entries.length/3); render(); };
     async function refresh() {
-      if (loading || submit.disabled || document.hidden) return;
+      if (loading || busy || document.hidden) return;
       loading = true;
       const start = revision;
       try {
-        const result = await request();
-        if (!Array.isArray(result.entries)) throw new Error("Invalid response");
+        const result = await window.weddingRequest();
         if (start !== revision) return;
-        const current = index > 0 && entries[index].id;
+        if (!Array.isArray(result.entries)) throw new Error();
+        const current = page && entries[page*3]?.id;
+        const changed = JSON.stringify(entries) !== JSON.stringify(result.entries);
         entries = result.entries;
-        index = Math.max(0, entries.findIndex(x => x.id === current));
+        page = Math.max(0,Math.floor(entries.findIndex(x => x.id === current)/3));
         retry.hidden = true;
-        render();
+        if (changed || !entries.length) render();
       } catch {
-        if (!entries.length) text.textContent = "축하 글을 불러오지 못했어요.";
+        if (!entries.length) list.textContent = "축하 글을 불러오지 못했어요.";
         retry.hidden = false;
-      } finally {
-        loading = false;
-      }
+      } finally { loading = false; }
     }
     retry.onclick = refresh;
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(([record]) => {
         visible = record.isIntersecting;
         if (visible) refresh();
-      }, {rootMargin:"80% 0px"}).observe(form);
-    } else {
-      visible = true;
-      refresh();
-    }
-    setInterval(() => { if (visible) refresh(); }, 30000);
+      }, {rootMargin:"60% 0px"}).observe(list);
+    } else { visible = true; refresh(); }
+    setInterval(() => { if (visible) refresh(); },30000);
     document.addEventListener("visibilitychange", () => { if (visible) refresh(); });
-
     form.onsubmit = async event => {
       event.preventDefault();
-      if (submit.disabled) return;
+      if (busy) return;
       const name = document.getElementById("gbName").value.trim();
       const message = document.getElementById("gbMessage").value.trim();
       if (!name || !message) return showToast("이름과 축하 글을 입력해 주세요.");
       if (/https?:\/\/|www\./i.test(name+message)) return showToast("링크를 빼고 작성해 주세요.");
-      if (!pending || pending.name !== name || pending.message !== message) {
-        const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,"0")).join("");
-        pending = {id, name, message};
+      if (pending?.name !== name || pending?.message !== message) {
+        pending = {action:"letter",id:formToken(),secret:formToken(),name,message};
+        keys.set(pending.id,pending.secret);
+        try { localStorage.setItem(key(pending.id),pending.secret); } catch {}
       }
       revision++;
+      busy = true;
       for (const control of form.elements) control.disabled = true;
       submit.textContent = "등록 중…";
       try {
-        const {entry,error} = await request(pending);
-        if (error === "busy") return showToast("잠시 후 다시 등록해 주세요.");
-        if (!entry || entry.name !== name || entry.message !== message) throw new Error();
-        entries = [entry, ...entries.filter(x => x.id !== entry.id)];
+        const {entry} = await window.weddingRequest(pending);
+        if (entry?.id !== pending.id) throw new Error();
+        entries = [entry,...entries.filter(x => x.id !== entry.id)];
+        page = 0;
         pending = null;
-        index = 0;
         retry.hidden = true;
         render();
         form.reset();
-        showToast("축하 글이 등록되었습니다.");
-      } catch {
-        showToast("등록을 확인하지 못했어요. 다시 시도해 주세요.");
-      } finally {
+        showToast("축하 글을 등록했습니다.");
+      } catch { showToast("등록을 확인하지 못했어요. 다시 시도해 주세요."); }
+      finally {
         for (const control of form.elements) control.disabled = false;
         submit.textContent = "축하 글 남기기";
+        busy = false;
       }
     };
   }
@@ -1283,7 +1278,7 @@
 
   /* ---------- Wedding Photo Long-Press / Drag Save Protection ---------- */
   function initPhotoProtection() {
-    const protectedSelector = "#heroPhoto, .filmstrip img, .closing-photo img, #bridgePhoto, #interludePhoto, #lightboxImg";
+    const protectedSelector = "#heroPhoto, .filmstrip img, .album-grid img, .closing-photo img, #bridgePhoto, #interludePhoto, #lightboxImg";
     document.addEventListener("contextmenu", (e) => {
       if (e.target && e.target.closest(protectedSelector)) {
         e.preventDefault();

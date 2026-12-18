@@ -1,0 +1,68 @@
+/* Freeze document gestures until the envelope has finished and the cover lands. */
+html:has(body.intro-running),body.intro-running {overflow:hidden;overscroll-behavior:none}
+.intro-stage.immersive:not([hidden]) {touch-action:none;user-select:none;-webkit-user-select:none}
+.intro-running .invitation-shell > :not(.hero-editorial),.intro-running #bgmToggleBtn {visibility:hidden}
+.intro-interactive .intro-stage {cursor:pointer}
+
+.touch-invite {
+  --ink:#493629;
+  color:var(--ink);
+  font-size:14px;
+  letter-spacing:.04em;
+  font-weight:500;
+  gap:10px;
+  bottom:max(5.8%,calc(15px + env(safe-area-inset-bottom)));
+}
+.touch-invite svg {width:35px;height:35px;overflow:visible;filter:drop-shadow(0 0 4px #fff)}
+.intro-interactive .touch-invite svg {
+  animation:spring-breathe 2.6s ease-in-out infinite;
+}
+@keyframes spring-breathe {
+  0%,100% {transform:scale(.88) rotate(-8deg);opacity:.68}
+  50% {transform:scale(1.07) rotate(8deg);opacity:1}
+}
+@media (min-aspect-ratio:3/5) {
+  .touch-invite {bottom:2.5%;gap:6px;flex-direction:row;justify-content:center}
+  .touch-invite svg {width:28px;height:28px}
+}
+
+#gallerySection {
+  --photo-height:min(72svh,151vw,650px);
+  padding:34px 0 20px;
+}
+#gallerySection .section-header {
+  margin:0 var(--gutter) 15px;display:flex;align-items:center;justify-content:space-between;
+}
+#showAlbum {
+  min-height:44px;padding:0;background:none;display:flex;align-items:center;gap:7px;
+  font:500 14px var(--font-sans-kr);color:#333;cursor:pointer;border:0;
+}
+#showAlbum::before {
+  content:"";width:13px;height:13px;
+  background:linear-gradient(currentColor 0 0) 0 0/5.5px 5.5px space;
+}
+#showAlbum[aria-expanded=true]::before {background:none;border:1px solid;width:10px}
+#gallerySection .filmstrip {height:var(--photo-height);margin:0}
+#gallerySection .filmstrip button {min-width:0}
+#gallerySection .filmstrip img {object-fit:cover;object-position:50% 44%}
+#gallerySection .filmstrip img.wide-print {object-fit:contain}
+#gallerySection .pager {margin-top:8px}
+#gallerySection [hidden] {display:none}
+.album-grid {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;
+  height:calc(var(--photo-height) + 54px);
+  overflow-y:auto;position:relative;align-content:start;
+  -webkit-overflow-scrolling:touch;
+}
+.album-grid button {border:0;padding:0;cursor:zoom-in;aspect-ratio:4/5;overflow:hidden;background:#f4f3f1}
+.album-grid img {width:100%;height:100%;object-fit:cover;object-position:50% 40%;-webkit-touch-callout:none;user-select:none}
+@media(max-height:685px) {
+  #gallerySection {--photo-height:calc(100svh - 155px);padding-block:26px 14px}
+  #gallerySection .section-header {margin-bottom:12px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .intro-interactive .touch-invite svg {animation:none}
+}
+.album-grid {grid-auto-rows:max-content;align-items:start}
+.album-grid button {width:100%;min-width:0;display:block;position:relative}
+.album-grid img {position:absolute;inset:0}

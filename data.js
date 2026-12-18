@@ -39,10 +39,9 @@ window.WEDDING_DATA = {
   },
   greeting: {
     eyebrow: "INVITATION",
-    title: "저희 두 사람,\n같은 계절을 함께 걷습니다.",
+    title: "이제 두 사람이\n같은 계절을 걸어갑니다.",
     paragraphs: [
-      "서로의 하루를 가장 가까이에서 지켜보며\n오랜 시간 쌓아온 믿음으로\n한 가족이 되려 합니다.",
-      "화려한 말보다 따뜻한 미소로,\n아껴주신 소중한 분들을 모시고\n조용히, 그러나 기쁜 마음으로\n첫걸음을 내딛겠습니다."
+      "서로의 하루를 나누던 저희가\n이 봄, 한 가족이 됩니다.\n오셔서 첫걸음을 함께해 주세요."
     ],
     miniCardQuote: "저희 두 사람, 사랑과 믿음으로 함께 걸어가고자 합니다.\n저희를 아껴주신 소중한 분들을 기쁜 마음으로 초대합니다."
   },
@@ -190,11 +189,6 @@ window.WEDDING_DATA = {
       }
     ]
   },
-  guestUpload: {
-    sharedAlbumUrl: "",
-    uploadEndpoint: "",
-    notice: "하객분들이 직접 찍어주신 순간도 함께 모아두실 수 있어요. 선택한 사진은 이 기기에 즉시 저장되며 확대 보기와 정리가 가능합니다."
-  },
   transport: {
     car: {
       summary: "진주종합경기장 지상 주차장 (최대 1,000대 수용)",
@@ -234,10 +228,6 @@ window.WEDDING_DATA = {
       { role: "신부", name: "김다희", bank: "신한은행 (예시)", number: "110-123-456789", kakaopayUrl: "", tossUrl: "" },
       { role: "혼주", name: "김종욱", bank: "국민은행 (예시)", number: "123401-04-123456", kakaopayUrl: "", tossUrl: "" }
     ]
-  },
-  // 구글 시트 / Apps Script 웹훅 URL 입력 시 참석여부·버스 응답 자동 수집
-  rsvp: {
-    webhookUrl: ""
   },
   // 오프닝 2단계 무음 영상 (1: 봉투 자동재생 -> 터치 -> 2: 개화 -> 메인 사진 전환)
   heroIntro: {

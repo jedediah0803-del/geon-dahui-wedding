@@ -1,0 +1,13 @@
+#letterList {overflow-wrap:anywhere;color:#444;padding:20px 0;font:400 16px/1.8 var(--font-serif-kr)}
+#letterList:has(article) {text-align:left;padding:0}
+#letterList article {padding:14px 0}
+#letterList article+article {border-top:1px solid #eee}
+#letterList strong {font:600 14px var(--font-sans-kr);color:#222}
+#letterList p {margin:4px 0 0;white-space:pre-wrap}
+#letterList button {float:right;background:none;color:#666;border:0;padding:8px 4px 8px 12px;cursor:pointer}
+#guestbookSection .letters {padding:0}
+#guestbookSection .pager {border-top:1px solid #eee}
+@media (max-height:740px) {
+  #letterList article {padding-block:8px}
+  #letterList {font-size:15px}
+}
