@@ -749,13 +749,15 @@
     const introCfg = DATA.heroIntro || {};
     const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     function signalCover() {
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content","#fdfbf7");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content","#ffffff");
       document.body.classList.remove("intro-running");
       requestAnimationFrame(() => window.dispatchEvent(new Event("coverready")));
     }
 
     if (location.hash || scrollY > 4 || !stage || !heroFrame || !envelopeVideo || !bloomVideo || !introCfg.envelopeVideoUrl || !introCfg.bloomVideoUrl || reducedMotion) {
       if (stage) stage.hidden = true;
+      envelopeVideo?.removeAttribute("autoplay");
+      envelopeVideo?.pause();
       envelopeVideo?.classList.add("is-hidden");
       bloomVideo?.classList.add("is-hidden");
       signalCover();
@@ -959,12 +961,14 @@
       heroFrame.classList.remove("intro-interactive");
     }
 
-    envelopeVideo.addEventListener("ended", () => {
-      if (settled || phase === "playing-bloom") return;
+    function waitForBloomTap() {
+      if (settled || phase !== "playing-envelope") return;
+      clearWatchdog();
       phase = "waiting-tap";
       preparePrint();
       awaitGesture();
-    });
+    }
+    envelopeVideo.addEventListener("ended", waitForBloomTap);
 
     bloomVideo.addEventListener("ended", () => {
       cleanupToHero();
@@ -979,8 +983,11 @@
       }
     }, 15000);
 
-    // Attempt muted autoplay immediately on page entry
-    if (envelopeVideo.paused) {
+    // Native autoplay may have started before the deferred script loaded.
+    if (!envelopeVideo.paused || envelopeVideo.ended) preloadBloom();
+    if (envelopeVideo.ended) {
+      waitForBloomTap();
+    } else if (envelopeVideo.paused) {
       const autoPromise = envelopeVideo.play();
       if (autoPromise && typeof autoPromise.catch === "function") {
         autoPromise.catch(() => {

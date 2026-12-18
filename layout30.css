@@ -13,7 +13,7 @@
 }
 #greetingSection .family-editorial {margin-top:clamp(18px,2.8svh,28px)}
 #greetingSection .family-editorial::before {
-  content:"";display:block;width:28px;height:1px;background:#c8bcb0;
+  content:"";display:block;width:28px;height:1px;background:#bbb;
   margin:0 auto clamp(14px,2.1svh,20px);
 }
 #greetingSection .family-row {
@@ -101,36 +101,28 @@ html:has(body.scroll-locked) {overflow:hidden}
 }
 .share-footer .footer-credit {margin-top:22px;letter-spacing:.09em;font-size:clamp(11px,3.2vw,13px)}
 
-/* Warm paper, olive ink and a single dusty rose date. */
-:root {
-  --paper:#fdfbf7; --sage:#596455; --rose:#9c6663;
-  --text-primary:#34392f; --text-secondary:#504f46; --text-muted:#726e64;
-  --sunday-ink:#806e65; --divider-soft:#e3dfd6;
-  --bg-surface:var(--paper); --bg-page:#eeeae3; --bg-band:#f6f3ed;
-  --bg-pill:#f1eee7; --bg-pill-hover:#e8e5db;
-}
+/* Keep the cover and gallery in colour. */
+:root {--paper:#fff}
+.editorial-bridge img,.editorial-interlude img,.closing-photo img {filter:grayscale(1)}
 .monogram,.section-title,.hero-couple-names,.greeting-quote,.calendar-date-num,
 .calendar-time-sub,.modal-title,.bgm-float-btn,.bgm-float-btn.playing,
 #letterList strong,.share-buttons .btn-kakao {color:var(--text-primary)}
-.monogram i,.hero-couple-names .name-sep,.touch-invite .shine {color:var(--rose)}
-.hero-date-top,.dday-caption strong,.touch-invite svg {color:var(--sage)}
-.cal-day.wedding-day::before {background:var(--rose)}
+.monogram i,.hero-couple-names .name-sep,.touch-invite .shine {color:var(--text-primary)}
+.hero-date-top,.dday-caption strong,.touch-invite svg {color:var(--text-primary)}
+.cal-day.wedding-day::before {background:var(--text-primary)}
 .touch-invite {--ink:var(--text-primary)}
-.touch-invite span {border-color:#b7a599}
-.btn-ink {background:var(--sage);border-color:var(--sage)}
-.btn-ink:hover {background:#485343}
+.touch-invite span {border-color:#888}
+.btn-ink {background:var(--text-primary);border-color:var(--text-primary)}
+.btn-ink:hover {background:#333}
 .btn-hairline,.btn-hairline-sm,.nav-apps-editorial .nav-link,.copy-mini-btn {
-  border-color:#d7d3c8;color:var(--text-primary)
+  border-color:#ccc;color:var(--text-primary)
 }
 .invitation-shell :is(.venue-plan,.btn-hairline,.btn-hairline-sm,.nav-link),
 #guestbookForm :is(input,textarea),.filmstrip button,.share-buttons .btn-kakao,
 #rsvpModal .modal-header {background:var(--paper)}
 .share-footer .share-buttons .btn-hairline {background:transparent;color:white}
 .section,.calendar-hairline-grid {border-color:var(--divider-soft)}
-#rsvpModal .checkbox-card input {accent-color:var(--sage)}
+#rsvpModal .checkbox-card input {accent-color:var(--text-primary)}
 #rsvpModal .radio-pill input:checked + span {
-  color:var(--text-primary);background:#edf0e8;border-color:var(--sage)
-}
-.share-footer .closing-photo::after {
-  background:linear-gradient(180deg,var(--paper),#fdfbf719 16%,transparent 30%,#28281f18 40%,#22251c99 64%,#1c2119ed 98%);
+  color:var(--text-primary);background:#f3f3f3;border-color:var(--text-primary)
 }
