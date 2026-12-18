@@ -829,15 +829,16 @@
       }
       // Keep the final frame opaque until it is exactly aligned with the print.
       // Do not let lines of type peek out behind the moving frame.
+      const printBox = stage.querySelector(".intro-film").getBoundingClientRect();
       document.body.classList.add("cover-landing");
       const landing = stage.animate([
-        { top: "0px", left: "0px", width: stage.clientWidth + "px", height: stage.clientHeight + "px" },
+        { top: printBox.top + "px", left: printBox.left + "px", width: printBox.width + "px", height: printBox.height + "px" },
         { top: box.top + "px", left: box.left + "px", width: box.width + "px", height: box.height + "px" }
-      ], { duration: 820, easing: "cubic-bezier(.32,0,.16,1)", fill: "forwards" });
+      ], { duration: 770, easing: "cubic-bezier(.32,0,.16,1)", fill: "forwards" });
       landing.onfinish = () => {
         if (settled) return;
         document.body.classList.remove("cover-landing");
-        stage.animate([{opacity:1},{opacity:0}], {duration:260,fill:"forwards"}).onfinish = finishIntro;
+        stage.animate([{opacity:1},{opacity:0}], {duration:480,fill:"forwards"}).onfinish = finishIntro;
       };
     }
 
