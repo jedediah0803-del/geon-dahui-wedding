@@ -248,26 +248,5 @@ window.WEDDING_DATA = {
   bgmAudioUrl: "assets/bgm.mp3?v=29",
   bgmTitle: "봄의 약속",
   bgmAutoStartOnTap: true,
-  sampleGuestbook: [
-    {
-      id: "sample-1",
-      name: "민지",
-      message: "건이 다희야 결혼 진심으로 축하해! 진주에서 제일 빛나는 하루가 되길 바랄게."
-    },
-    {
-      id: "sample-2",
-      name: "서울·경기 친구들",
-      message: "서울/경기 왕복 전세버스 타고 다 같이 축하하러 갈게! 두 사람 행복하게 잘 살아!"
-    },
-    {
-      id: "sample-3",
-      name: "현우",
-      message: "드디어 가는구나ㅋㅋㅋ 3월 27일 진주에서 보자!"
-    },
-    {
-      id: "sample-4",
-      name: "지연",
-      message: "사진 진짜 화보처럼 너무 예쁘다 :) 결혼 축하해!"
-    }
-  ]
+  guestbookUrl: "https://script.google.com/macros/s/AKfycbzGO2NCrusUmdsV0uNJiaDqvOY23LUgjT8tNLsLBGeUx_1qrIbNrqyIiHyW94z890qE7w/exec"
 };

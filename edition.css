@@ -253,3 +253,37 @@ button,input,textarea,select {font-family:var(--font-sans-kr)}
   .letters figure::before {display:none}
   #guestbookSection .section-header {margin-bottom:10px}
 }
+
+.letters .pager[hidden],#letterRetry[hidden] {display:none}
+#letterRetry {border:0;background:none;text-decoration:underline;text-underline-offset:4px;color:#444;padding:12px;cursor:pointer}
+#guestbookForm button:disabled {opacity:.55}
+.bgm-float-btn,.bgm-float-btn.playing {
+  background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;
+  border:0;box-shadow:none;text-shadow:0 0 4px #fff,0 0 8px #fff;
+}
+.bgm-bars {filter:drop-shadow(0 0 2px #fff)}
+.touch-invite {
+  position:absolute;z-index:5;inset:auto 0 max(7%,calc(20px + env(safe-area-inset-bottom)));
+  display:flex;flex-direction:column;align-items:center;gap:23px;
+  pointer-events:none;opacity:0;transition:opacity .22s;
+  font:500 14px/1.6 var(--font-serif-kr);color:#403526;letter-spacing:.075em;
+  text-shadow:0 0 6px #fff,0 1px 5px #fffb;
+}
+.intro-interactive .touch-invite {opacity:1;transition:opacity .52s ease .42s}
+.touch-invite i {width:9px;height:9px;position:relative;border-radius:50%;background:#715a40;box-shadow:0 0 0 4px #fff8}
+.touch-invite i::before,.touch-invite i::after {
+  content:"";position:absolute;inset:-12px;border-radius:50%;border:1px solid #715a40;
+  animation:invite-wave 2.4s ease-out infinite;
+}
+.touch-invite i::after {animation-delay:-1.2s}
+@keyframes invite-wave {
+  0% {transform:scale(.55);opacity:0}
+  20% {opacity:.7}
+  100% {transform:scale(1.8);opacity:0}
+}
+@media(max-aspect-ratio:4/5) and (max-height:730px) {
+  .touch-invite {bottom:4%;gap:17px;font-size:13px}
+}
+@media(min-aspect-ratio:4/5) {
+  .touch-invite {bottom:3%;gap:14px;color:#27231d}
+}

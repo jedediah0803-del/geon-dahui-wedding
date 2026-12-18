@@ -3,7 +3,6 @@
   if (!DATA) return;
 
   const STORAGE_KEYS = {
-    guestbook: "wedding_guestbook_20270327",
     rsvp: "wedding_rsvp_20270327",
   };
 
@@ -891,30 +890,43 @@
       portrait.addEventListener("change", fallbackToHero);
     }
 
+    // The second clip starts with a 2.8% larger print, 12px right and 14px down.
+    // Match its frame while waiting so a tap only starts playback, with no seek.
+    let aligned = false;
+    function alignPrint() {
+      if (aligned || settled || phase !== "waiting-tap" || bloomVideo.readyState < 2) return;
+      aligned = true;
+      const h = envelopeVideo.clientHeight;
+      const w = envelopeVideo.clientWidth;
+      const unit = (portrait.matches ? Math.max : Math.min)(w / 834, h / 1112);
+      envelopeVideo.animate([
+        {transform:"none",opacity:1},
+        {transform:"translate(" + 12*unit + "px," + 14*unit + "px) scale(1.029)",opacity:1,offset:0.58},
+        {transform:"translate(" + 12*unit + "px," + 14*unit + "px) scale(1.029)",opacity:0}
+      ], {duration:650,easing:"ease-in-out",fill:"forwards"}).onfinish = () => {
+        envelopeVideo.classList.add("is-hidden");
+      };
+    }
+    bloomVideo.addEventListener("loadeddata", alignPrint);
     function startBloom() {
       if (phase !== "waiting-tap" || settled) return;
       phase = "playing-bloom";
       stopWaiting();
       detachListeners();
-
       preloadBloom();
       loadWatchdog = setTimeout(fallbackToHero, 12000);
-      bloomVideo.currentTime = 0;
-      const playPromise = bloomVideo.play();
-      Promise.resolve(playPromise).then(() => {
+      function firstFrame() {
+        if (settled || phase !== "playing-bloom") return;
         clearWatchdog();
-        if (settled) return;
         stage.classList.add("blooming");
-        // Wait one animation frame after bloom playback begins so envelope fades with zero gap
-        window.requestAnimationFrame(() => {
-          envelopeVideo.classList.add("is-faded");
-          setTimeout(() => {
-            if (!settled) envelopeVideo.classList.add("is-hidden");
-          }, 240);
-        });
-      }).catch(() => {
-        fallbackToHero();
-      });
+        if (!aligned) envelopeVideo.classList.add("is-faded");
+      }
+      if (bloomVideo.requestVideoFrameCallback) {
+        bloomVideo.requestVideoFrameCallback(firstFrame);
+      } else {
+        bloomVideo.addEventListener("playing", firstFrame, {once:true});
+      }
+      bloomVideo.play().catch(fallbackToHero);
     }
 
     function handleIntroTap(e) {
@@ -964,6 +976,7 @@
     envelopeVideo.addEventListener("ended", () => {
       if (settled || phase === "playing-bloom") return;
       phase = "waiting-tap";
+      alignPrint();
       awaitGesture();
     });
 
@@ -995,51 +1008,111 @@
     }
   }
 
-  /* ---------- Guestbook ---------- */
-  function loadGuestbook() {
-    const raw = localStorage.getItem(STORAGE_KEYS.guestbook);
-    if (!raw) return [...DATA.sampleGuestbook];
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return [...DATA.sampleGuestbook];
-    }
-  }
-
-  function saveGuestbook(entries) {
-    localStorage.setItem(STORAGE_KEYS.guestbook, JSON.stringify(entries));
-  }
-
+  /* Public guestbook. Never upload drafts from the old device-only guestbook. */
   function initGuestbook() {
-    const entries = loadGuestbook().reverse();
-    let index = 0;
-    function display(offset) {
-      index = (index + offset + entries.length) % entries.length;
-      const entry = entries[index];
-      document.getElementById("letterText").textContent = entry.message;
-      document.getElementById("letterName").textContent = entry.name + (entry.id?.startsWith("sample-") ? " · 예시" : "");
-      document.getElementById("letterCount").textContent = countLabel(index, entries.length);
-    }
-    document.getElementById("letterPrev").onclick = () => display(-1);
-    document.getElementById("letterNext").onclick = () => display(1);
-    display(0);
     const form = document.getElementById("guestbookForm");
-    form.onsubmit = e => {
-      e.preventDefault();
+    const submit = form.querySelector("button");
+    const text = document.getElementById("letterText");
+    const author = document.getElementById("letterName");
+    const count = document.getElementById("letterCount");
+    const prev = document.getElementById("letterPrev");
+    const next = document.getElementById("letterNext");
+    const retry = document.getElementById("letterRetry");
+    let entries = [], index = 0, loading = false, revision = 0, visible = false;
+    let pending;
+    function render() {
+      const item = entries[index];
+      text.textContent = item ? item.message : "두 사람에게 첫 축하 글을 남겨 주세요.";
+      author.textContent = item ? item.name : "";
+      count.textContent = item ? countLabel(index, entries.length) : "";
+      prev.parentElement.hidden = entries.length < 2;
+    }
+    function move(step) {
+      index = (index + step + entries.length) % entries.length;
+      render();
+    }
+    prev.onclick = () => move(-1);
+    next.onclick = () => move(1);
+
+    async function request(entry) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 18000);
+      try {
+        const response = await fetch(DATA.guestbookUrl, {
+          credentials:"omit", referrerPolicy:"no-referrer", cache:"no-store",
+          signal:controller.signal, method:entry ? "POST" : "GET",
+          body:entry ? JSON.stringify(entry) : undefined
+        });
+        if (!response.ok) throw new Error("Guestbook unavailable");
+        return await response.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    async function refresh() {
+      if (loading || submit.disabled || document.hidden) return;
+      loading = true;
+      const start = revision;
+      try {
+        const result = await request();
+        if (!Array.isArray(result.entries)) throw new Error("Invalid response");
+        if (start !== revision) return;
+        const current = index > 0 && entries[index].id;
+        entries = result.entries;
+        index = Math.max(0, entries.findIndex(x => x.id === current));
+        retry.hidden = true;
+        render();
+      } catch {
+        if (!entries.length) text.textContent = "축하 글을 불러오지 못했어요.";
+        retry.hidden = false;
+      } finally {
+        loading = false;
+      }
+    }
+    retry.onclick = refresh;
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([record]) => {
+        visible = record.isIntersecting;
+        if (visible) refresh();
+      }, {rootMargin:"80% 0px"}).observe(form);
+    } else {
+      visible = true;
+      refresh();
+    }
+    setInterval(() => { if (visible) refresh(); }, 30000);
+    document.addEventListener("visibilitychange", () => { if (visible) refresh(); });
+
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (submit.disabled) return;
       const name = document.getElementById("gbName").value.trim();
       const message = document.getElementById("gbMessage").value.trim();
       if (!name || !message) return showToast("이름과 축하 글을 입력해 주세요.");
-      const entry = {id: "gb-" + Date.now(), name, message, isMine:true};
-      try {
-        saveGuestbook([...entries].reverse().concat(entry));
-      } catch {
-        return showToast("이 기기에 저장할 수 없습니다.");
+      if (/https?:\/\/|www\./i.test(name+message)) return showToast("링크를 빼고 작성해 주세요.");
+      if (!pending || pending.name !== name || pending.message !== message) {
+        const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,"0")).join("");
+        pending = {id, name, message};
       }
-      entries.unshift(entry);
-      form.reset();
-      index = 0;
-      display(0);
-      showToast("이 기기에 축하 글을 저장했습니다.");
+      revision++;
+      for (const control of form.elements) control.disabled = true;
+      submit.textContent = "등록 중…";
+      try {
+        const {entry,error} = await request(pending);
+        if (error === "busy") return showToast("잠시 후 다시 등록해 주세요.");
+        if (!entry || entry.name !== name || entry.message !== message) throw new Error();
+        entries = [entry, ...entries.filter(x => x.id !== entry.id)];
+        pending = null;
+        index = 0;
+        retry.hidden = true;
+        render();
+        form.reset();
+        showToast("축하 글이 등록되었습니다.");
+      } catch {
+        showToast("등록을 확인하지 못했어요. 다시 시도해 주세요.");
+      } finally {
+        for (const control of form.elements) control.disabled = false;
+        submit.textContent = "축하 글 남기기";
+      }
     };
   }
 
