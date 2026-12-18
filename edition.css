@@ -149,6 +149,10 @@ button,input,textarea,select {font-family:var(--font-sans-kr)}
   -webkit-mask-image:var(--feather);mask-image:var(--feather);
 
 }
+#envelopePrint {object-position:center;background:url("assets/videos/cover.jpg") center/cover no-repeat}
+@media (min-aspect-ratio:4/5) {
+  #envelopePrint {object-fit:contain;background-size:contain}
+}
 .intro-scene {position:absolute;inset:0;transform-origin:0 0}
 .intro-scene .hero-intro-video.is-bloom {
   inset:auto;z-index:4;opacity:0;transition:opacity .46s ease-in-out;

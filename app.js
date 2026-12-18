@@ -752,8 +752,8 @@
   /* ---------- 2-Stage 3:4 Silent Hero Intro Over Cover Photo ---------- */
   function initHeroVideoIntro() {
     const heroFrame = document.getElementById("heroFrame");
-    const envelopeVideo = document.getElementById("heroEnvelopeVideo");
-    const bloomVideo = document.getElementById("heroBloomVideo");
+    const printImage = document.getElementById("envelopePrint");
+    const cue = document.getElementById("bloomCue");
     const stage = document.getElementById("introStage");
     const introCfg = DATA.heroIntro || {};
     const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -763,42 +763,25 @@
       requestAnimationFrame(() => window.dispatchEvent(new Event("coverready")));
     }
 
-    if (location.hash || scrollY > 4 || !stage || !heroFrame || !envelopeVideo || !bloomVideo || !introCfg.envelopeVideoUrl || !introCfg.bloomVideoUrl || reducedMotion) {
+    if (location.hash || scrollY > 4 || !stage || !heroFrame || !printImage || !cue || !introCfg.envelopeImageUrl || !introCfg.bloomVideoUrl || reducedMotion) {
       if (stage) stage.hidden = true;
-      envelopeVideo?.removeAttribute("autoplay");
-      envelopeVideo?.pause();
-      envelopeVideo?.classList.add("is-hidden");
-      bloomVideo?.classList.add("is-hidden");
       signalCover();
       return;
     }
 
-    if (envelopeVideo.getAttribute("src") !== introCfg.envelopeVideoUrl) {
-      envelopeVideo.src = introCfg.envelopeVideoUrl;
-    }
-    // Reserve the initial connection for the envelope.
-    function preloadBloom() {
-      if (settled || bloomVideo.hasAttribute("src")) return;
-      bloomVideo.preload = "auto";
-      bloomVideo.src = introCfg.bloomVideoUrl;
-    }
-
-    [envelopeVideo, bloomVideo].forEach((v) => {
-      v.muted = true;
-      v.defaultMuted = true;
-      v.playsInline = true;
-      v.loop = false;
-      v.setAttribute("muted", "");
-      v.setAttribute("playsinline", "");
-      v.setAttribute("webkit-playsinline", "");
-    });
-
-    // A full-height presentation on phones. The inline photo always reserves its final space.
+    // The first scene is a one-shot image. Only the flower scene needs a player.
+    const bloomVideo = document.createElement("video");
+    bloomVideo.id = "heroBloomVideo";
+    bloomVideo.className = "hero-intro-video is-bloom";
+    bloomVideo.muted = bloomVideo.defaultMuted = bloomVideo.playsInline = true;
+    bloomVideo.setAttribute("webkit-playsinline", "");
+    bloomVideo.setAttribute("aria-hidden", "true");
+    bloomVideo.preload = "auto";
 
     stage.classList.add("immersive");
     document.body.classList.add("intro-running");
 
-    // "playing-envelope" | "animated-print" | "waiting-tap" | "playing-bloom" | "done"
+    // "playing-envelope" | "waiting-tap" | "playing-bloom" | "done"
     let phase = "playing-envelope";
     let settled = false;
     let loadWatchdog = null;
@@ -815,9 +798,9 @@
     const scene = stage.querySelector(".intro-scene");
     // Inner photo edges in the 834 × 1112 final envelope frame, excluding the paper.
     function placePrint() {
-      const {width, height, top, left} = envelopeVideo.getBoundingClientRect();
+      const {width, height, top, left} = printImage.getBoundingClientRect();
       const bounds = scene.getBoundingClientRect();
-      const fit = getComputedStyle(envelopeVideo).objectFit === "contain" ? Math.min : Math.max;
+      const fit = getComputedStyle(printImage).objectFit === "contain" ? Math.min : Math.max;
       const scale = fit(width / 834, height / 1112);
       Object.assign(bloomVideo.style, {
         left: (left - bounds.left + width / 2 - 287.5 * scale) + "px",
@@ -828,7 +811,7 @@
     }
     const observer = new ResizeObserver(placePrint);
     observer.observe(scene);
-    observer.observe(envelopeVideo);
+    observer.observe(printImage);
 
     function finishIntro() {
       if (settled) return;
@@ -843,7 +826,6 @@
 
       stage.hidden = true;
       bloomVideo.classList.remove("visible");
-      envelopeVideo.pause();
       bloomVideo.pause();
       signalCover();
     }
@@ -894,7 +876,6 @@
       phase = "playing-bloom";
       stopWaiting();
       detachListeners();
-      preloadBloom();
       loadWatchdog = setTimeout(fallbackToHero, 12000);
       function firstFrame() {
         if (settled || phase !== "playing-bloom") return;
@@ -929,47 +910,15 @@
       }
     }
 
-    // Keep the same envelope sequence when inline video cannot start.
-    function showAnimatedPrint() {
-      if (settled || phase !== "playing-envelope") return;
-      phase = "animated-print";
-      clearWatchdog();
-      envelopeVideo.removeAttribute("autoplay");
-      envelopeVideo.pause();
-      const print = new Image();
-      print.alt = "";
-      print.className = "hero-intro-video is-envelope";
-      print.style.objectPosition = "center";
-      print.onload = () => {
-        if (settled || phase !== "animated-print") return;
-        clearWatchdog();
-        envelopeVideo.after(print);
-        envelopeVideo.style.visibility = "hidden";
-        preloadBloom();
-        loadWatchdog = setTimeout(waitForBloomTap, 3250);
-      };
-      print.onerror = fallbackToHero;
-      loadWatchdog = setTimeout(fallbackToHero, 12000);
-      print.src = "assets/videos/envelope-once.webp";
-    }
-    envelopeVideo.addEventListener("error", showAnimatedPrint);
     bloomVideo.addEventListener("error", () => {
       if (phase === "playing-bloom") fallbackToHero();
     });
-    // Avoid trapping visitors in an unusable player on a stalled connection.
-    for (const video of [envelopeVideo,bloomVideo]) {
-      video.addEventListener("waiting", () => {
-        if (video.paused || video.ended || settled || phase === "animated-print") return;
-        clearWatchdog();
-        loadWatchdog = setTimeout(video === envelopeVideo && !video.currentTime ? showAnimatedPrint : fallbackToHero, 12000);
-      });
-      video.addEventListener("playing", () => {
-        if (video === envelopeVideo && phase === "animated-print") return video.pause();
-        clearWatchdog();
-        if (video === envelopeVideo) preloadBloom();
-      });
-    }
-
+    bloomVideo.addEventListener("waiting", () => {
+      if (phase !== "playing-bloom" || bloomVideo.paused) return;
+      clearWatchdog();
+      loadWatchdog = setTimeout(fallbackToHero, 12000);
+    });
+    bloomVideo.addEventListener("playing", clearWatchdog);
 
     function awaitGesture() {
       heroFrame.classList.add("intro-interactive");
@@ -990,36 +939,28 @@
     }
 
     function waitForBloomTap() {
-      if (settled || !["playing-envelope","animated-print"].includes(phase)) return;
+      if (settled || phase !== "playing-envelope") return;
       clearWatchdog();
       phase = "waiting-tap";
+      scene.append(bloomVideo);
+      stage.append(cue.content.cloneNode(true));
+      placePrint();
       preparePrint();
       awaitGesture();
     }
-    envelopeVideo.addEventListener("ended", () => {
-      if (phase === "playing-envelope") waitForBloomTap();
-    });
-
-    bloomVideo.addEventListener("ended", () => {
-      cleanupToHero();
-    });
-
+    bloomVideo.addEventListener("ended", cleanupToHero, {once:true});
     document.addEventListener("click", handleIntroTap);
 
-    if (envelopeVideo.ended) {
-      preloadBloom();
-      waitForBloomTap();
-    } else if (envelopeVideo.error) {
-      showAnimatedPrint();
-    } else if (!envelopeVideo.paused) {
-      if (!envelopeVideo.currentTime) loadWatchdog = setTimeout(showAnimatedPrint, 10000);
-      preloadBloom();
-    } else {
-      loadWatchdog = setTimeout(showAnimatedPrint, 10000);
-      envelopeVideo.play().catch(() => {
-        if (envelopeVideo.paused && !envelopeVideo.ended) showAnimatedPrint();
-      });
-    }
+    printImage.onload = () => {
+      if (settled) return;
+      clearWatchdog();
+      bloomVideo.src = introCfg.bloomVideoUrl;
+      // The WebP has 64 frames at 50 ms and a final 14 ms hold.
+      loadWatchdog = setTimeout(waitForBloomTap, 3250);
+    };
+    printImage.onerror = fallbackToHero;
+    loadWatchdog = setTimeout(fallbackToHero, 15000);
+    printImage.src = introCfg.envelopeImageUrl;
   }
 
   window.weddingRequest = async function(payload) {
