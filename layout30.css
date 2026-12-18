@@ -9,7 +9,7 @@
   margin:clamp(20px,3svh,30px) auto 0;
 }
 #greetingSection .editorial-bridge img {
-  height:auto;aspect-ratio:4/5;object-fit:cover;object-position:50% 59%;
+  height:auto;aspect-ratio:1;object-fit:cover;object-position:50% 71%;
 }
 #greetingSection .family-editorial {margin-top:clamp(18px,2.8svh,28px)}
 #greetingSection .family-editorial::before {
