@@ -5,11 +5,11 @@
 #greetingSection .greeting-body {margin:0;line-height:1.9}
 #greetingSection .greeting-body p {margin:0}
 #greetingSection .editorial-bridge {
-  display:block;width:100%;max-width:356px;
-  margin:clamp(20px,3svh,30px) auto 0;
+  display:block;width:auto;
+  margin:clamp(20px,3svh,30px) calc(0px - var(--gutter)) 0;
 }
 #greetingSection .editorial-bridge img {
-  height:auto;aspect-ratio:1;object-fit:cover;object-position:50% 71%;
+  width:100%;height:auto;aspect-ratio:6/5;object-fit:cover;object-position:50% 80%;
 }
 #greetingSection .family-editorial {margin-top:clamp(18px,2.8svh,28px)}
 #greetingSection .family-editorial::before {
