@@ -977,18 +977,183 @@
     });
   }
 
-  /* ---------- Gentle Delayed Postcard RSVP Prompt ---------- */
-  function scheduleInitialRsvp() {
+  /* ---------- Gentle Delayed Postcard RSVP Prompt (Never Covers Active Intro) ---------- */
+  let welcomeScheduled = false;
+  let welcomeTimer = null;
+  function scheduleInitialRsvp(delayMs = 700) {
+    if (welcomeScheduled) return;
     const rsvpWelcomeModal = document.getElementById("rsvpWelcomeModal");
     if (!rsvpWelcomeModal) return;
-    setTimeout(() => {
+    welcomeScheduled = true;
+    clearTimeout(welcomeTimer);
+    welcomeTimer = setTimeout(() => {
       const alreadySubmitted = Boolean(localStorage.getItem(STORAGE_KEYS.rsvp));
       const hideUntil = parseInt(localStorage.getItem(STORAGE_KEYS.rsvpHideUntil) || "0", 10);
       const anyOpen = document.querySelector(".modal-backdrop.open, .lightbox.open");
       if (!alreadySubmitted && Date.now() > hideUntil && !anyOpen) {
         openModal(rsvpWelcomeModal);
       }
-    }, 1600);
+    }, delayMs);
+  }
+
+  /* ---------- 2-Stage 3:4 Silent Hero Intro Over Cover Photo ---------- */
+  function initHeroVideoIntro() {
+    const heroFrame = document.getElementById("heroFrame");
+    const envelopeVideo = document.getElementById("heroEnvelopeVideo");
+    const bloomVideo = document.getElementById("heroBloomVideo");
+    const introCfg = DATA.heroIntro || {};
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (!heroFrame || !envelopeVideo || !bloomVideo || !introCfg.envelopeVideoUrl || !introCfg.bloomVideoUrl || reducedMotion) {
+      envelopeVideo?.classList.add("is-hidden");
+      bloomVideo?.classList.add("is-hidden");
+      scheduleInitialRsvp(1400);
+      return;
+    }
+
+    if (envelopeVideo.getAttribute("src") !== introCfg.envelopeVideoUrl) {
+      envelopeVideo.src = introCfg.envelopeVideoUrl;
+    }
+    if (bloomVideo.getAttribute("src") !== introCfg.bloomVideoUrl) {
+      bloomVideo.src = introCfg.bloomVideoUrl;
+    }
+
+    [envelopeVideo, bloomVideo].forEach((v) => {
+      v.muted = true;
+      v.defaultMuted = true;
+      v.playsInline = true;
+      v.loop = false;
+      v.setAttribute("muted", "");
+      v.setAttribute("playsinline", "");
+      v.setAttribute("webkit-playsinline", "");
+    });
+
+    // "playing-envelope" | "needs-tap-envelope" | "waiting-tap" | "playing-bloom" | "done"
+    let phase = "playing-envelope";
+    let settled = false;
+    let loadWatchdog = null;
+
+    function detachListeners() {
+      document.removeEventListener("click", handleIntroTap);
+    }
+
+    function clearWatchdog() {
+      clearTimeout(loadWatchdog);
+      loadWatchdog = null;
+    }
+
+    function cleanupToHero(delayWelcomeMs = 650) {
+      if (settled) return;
+      settled = true;
+      phase = "done";
+      clearWatchdog();
+      detachListeners();
+      heroFrame.classList.remove("intro-interactive");
+
+      envelopeVideo.classList.add("is-faded");
+      bloomVideo.classList.add("is-faded");
+
+      setTimeout(() => {
+        envelopeVideo.pause();
+        bloomVideo.pause();
+        envelopeVideo.classList.add("is-hidden");
+        bloomVideo.classList.add("is-hidden");
+      }, 360);
+
+      scheduleInitialRsvp(delayWelcomeMs);
+    }
+
+    function fallbackToHero() {
+      if (settled) return;
+      settled = true;
+      phase = "done";
+      clearWatchdog();
+      detachListeners();
+      heroFrame.classList.remove("intro-interactive");
+      envelopeVideo.pause();
+      bloomVideo.pause();
+      envelopeVideo.classList.add("is-hidden");
+      bloomVideo.classList.add("is-hidden");
+      scheduleInitialRsvp(1200);
+    }
+
+    function startBloom() {
+      if (phase !== "waiting-tap" || settled) return;
+      phase = "playing-bloom";
+      heroFrame.classList.remove("intro-interactive");
+      detachListeners();
+
+      bloomVideo.currentTime = 0;
+      const playPromise = bloomVideo.play();
+      Promise.resolve(playPromise).then(() => {
+        // Wait one animation frame after bloom playback begins so envelope fades with zero gap
+        window.requestAnimationFrame(() => {
+          envelopeVideo.classList.add("is-faded");
+          setTimeout(() => {
+            if (!settled) envelopeVideo.classList.add("is-hidden");
+          }, 240);
+        });
+      }).catch(() => {
+        fallbackToHero();
+      });
+    }
+
+    function handleIntroTap(e) {
+      if (settled) return;
+      const target = e.target;
+      if (target && (target.closest("#bgmToggleBtn") || target.closest(".modal-backdrop") || target.closest(".lightbox"))) {
+        return;
+      }
+      if (target && !target.closest("#heroFrame") && target.closest("a, button, input, textarea, select, summary, label")) {
+        return;
+      }
+
+      if (phase === "needs-tap-envelope") {
+        phase = "playing-envelope";
+        heroFrame.classList.remove("intro-interactive");
+        envelopeVideo.play().catch(fallbackToHero);
+      } else if (phase === "waiting-tap") {
+        startBloom();
+      }
+    }
+
+    envelopeVideo.addEventListener("error", fallbackToHero);
+    bloomVideo.addEventListener("error", fallbackToHero);
+
+    envelopeVideo.addEventListener("loadeddata", clearWatchdog, { once: true });
+    envelopeVideo.addEventListener("playing", clearWatchdog, { once: true });
+
+    envelopeVideo.addEventListener("ended", () => {
+      if (settled || phase === "playing-bloom") return;
+      phase = "waiting-tap";
+      heroFrame.classList.add("intro-interactive");
+    });
+
+    bloomVideo.addEventListener("ended", () => {
+      cleanupToHero(650);
+    });
+
+    document.addEventListener("click", handleIntroTap);
+
+    // Watchdog: if video fails to load within 8s, reveal original hero photo cleanly
+    loadWatchdog = setTimeout(() => {
+      if (envelopeVideo.readyState === 0 && !settled) {
+        fallbackToHero();
+      }
+    }, 8000);
+
+    // Attempt muted autoplay immediately on page entry
+    if (envelopeVideo.paused) {
+      const autoPromise = envelopeVideo.play();
+      if (autoPromise && typeof autoPromise.catch === "function") {
+        autoPromise.catch(() => {
+          if (!settled && phase === "playing-envelope") {
+            phase = "needs-tap-envelope";
+            heroFrame.classList.add("intro-interactive");
+          }
+        });
+      }
+    }
   }
 
   /* ---------- Guestbook (iPhone iMessage Thread) ---------- */
@@ -1356,5 +1521,5 @@
   initBgmPlayer();
   initSharingAndButtons();
   initScrollReveal();
-  scheduleInitialRsvp();
+  initHeroVideoIntro();
 })();

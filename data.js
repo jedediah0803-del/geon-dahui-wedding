@@ -268,7 +268,11 @@ window.WEDDING_DATA = {
   rsvp: {
     webhookUrl: ""
   },
-  // 직접 제작하신 오프닝 영상 준비 시 introVideoUrl 필드를 추가해 연결 가능
+  // 오프닝 2단계 무음 영상 (1: 봉투 자동재생 -> 터치 -> 2: 개화 -> 메인 사진 전환)
+  heroIntro: {
+    envelopeVideoUrl: "assets/videos/envelope-v2-silent.mp4",
+    bloomVideoUrl: "assets/videos/bloom-silent.mp4"
+  },
   kakaoJsKey: "",
   bgmAudioUrl: "assets/bgm.mp3",
   bgmTitle: "Sunlit Vows (Google Lyria 4)",
