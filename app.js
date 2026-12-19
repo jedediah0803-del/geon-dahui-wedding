@@ -59,7 +59,7 @@
 
     document.title = DATA.meta.title;
     document.getElementById("heroTopDate").textContent = event.dateShort;
-    document.getElementById("heroPhoto").src = DATA.photos?.hero || DATA.themes?.ivory?.coverImage || photos.gallery[0].src;
+    document.getElementById("heroPhoto").src = DATA.photos?.hero || DATA.themes?.ivory?.coverImage || document.querySelector("#albumGrid a").href;
     document.getElementById("heroGroomName").textContent = couple.groom.name;
     document.getElementById("heroBrideName").textContent = couple.bride.name;
     document.getElementById("heroEngNames").textContent = `${couple.groom.engName} & ${couple.bride.engName}`;
@@ -254,7 +254,7 @@
     }
   }
 
-  let currentLightboxList = [];
+  const currentLightboxList = Array.from(document.querySelectorAll("#albumGrid a"));
   let currentPhotoIdx = 0;
 
   function countLabel(index, length) {
@@ -262,29 +262,22 @@
   }
 
   function initGalleryControls() {
-    const photos = DATA.photos.gallery;
-    const grid = document.getElementById("albumGrid");
-    document.getElementById("photoCount").textContent = photos.length + "장";
-    photos.forEach((photo, i) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.setAttribute("aria-label", "사진 " + (i + 1) + " 크게 보기");
-      const image = new Image();
-      image.loading = "lazy";
-      image.src = photo.src;
-      image.alt = photo.caption;
-      if (photo.orientation === "landscape") button.classList.add("wide-print");
-      button.append(image);
-      button.onclick = () => openLightbox(photos, i);
-      grid.append(button);
+    document.getElementById("photoCount").textContent = currentLightboxList.length + "장";
+    currentLightboxList.forEach((link, i) => {
+      const thumb = link.querySelector("img");
+      const useOriginal = () => {
+        if (thumb.src !== link.href) thumb.src = link.href;
+      };
+      thumb.addEventListener("error", useOriginal, {once:true});
+      if (thumb.complete && !thumb.naturalWidth) useOriginal();
+      link.addEventListener("click", event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        currentPhotoIdx = i;
+        updateLightbox();
+        openModal(document.getElementById("lightbox"));
+      });
     });
-  }
-
-  function openLightbox(list, idx) {
-    currentLightboxList = Array.isArray(list) && list.length ? list : DATA.photos.gallery;
-    currentPhotoIdx = Math.max(0, Math.min(idx || 0, currentLightboxList.length - 1));
-    updateLightbox();
-    openModal(document.getElementById("lightbox"));
   }
 
   function closeLightbox() {
@@ -292,13 +285,21 @@
   }
 
   function updateLightbox() {
-    const list = currentLightboxList.length ? currentLightboxList : DATA.photos.gallery;
-    const item = list[currentPhotoIdx];
-    if (!item) return;
-    document.getElementById("lightboxImg").src = item.src;
-    document.getElementById("lightboxImg").alt = item.caption || "사진 크게 보기";
-    document.getElementById("lightboxCaption").textContent = item.caption || "";
-    document.getElementById("lightboxCounter").textContent = `${currentPhotoIdx + 1} / ${list.length}`;
+    const link = currentLightboxList[currentPhotoIdx];
+    if (!link) return;
+    const preview = link.querySelector("img");
+    const display = document.getElementById("lightboxImg");
+    display.alt = preview.alt;
+    display.src = preview.naturalWidth ? preview.src : link.href;
+    document.getElementById("lightboxCaption").textContent = preview.alt;
+    document.getElementById("lightboxCounter").textContent = (currentPhotoIdx + 1) + " / " + currentLightboxList.length;
+
+    // Keep the preview visible until the full photograph has decoded.
+    const full = new Image();
+    full.onload = () => {
+      if (currentLightboxList[currentPhotoIdx] === link) display.src = full.src;
+    };
+    full.src = link.href;
   }
 
   function initLightbox() {
@@ -491,7 +492,7 @@
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(([entry]) => {
         if (entry.isIntersecting) load();
-      },{rootMargin:"40% 0px"}).observe(grid);
+      },{rootMargin:"80% 0px"}).observe(document.getElementById("photoUploadSection"));
     } else load();
   }
 
@@ -941,7 +942,7 @@
     printImage.onerror = fallbackToHero;
     loadWatchdog = setTimeout(fallbackToHero, 15000);
     // Start the image and its short foley together after the download completes.
-    fetch(introCfg.envelopeImageUrl).then(response => {
+    fetch(introCfg.envelopeImageUrl, {priority:"high"}).then(response => {
       if (!response.ok) throw new Error("Envelope unavailable");
       return response.blob();
     }).then(blob => {
