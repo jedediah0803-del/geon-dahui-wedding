@@ -113,7 +113,7 @@ button,input,textarea,select {font-family:var(--font-sans-kr)}
 .transport-details[open] .transport-chevron {transform:rotate(45deg)}
 .modal-sheet,.radio-pill span {border-radius:0}
 .storage-note {margin:10px 0 18px;font-size:13px;color:var(--text-muted)}
-.filmstrip img,.closing-photo img {-webkit-touch-callout:none;user-select:none}
+.album-grid img,.closing-photo img {-webkit-touch-callout:none;user-select:none}
 @media (max-width:360px) {
   .greeting-body p {white-space:normal}
   .family-row {gap:6px}
@@ -175,10 +175,6 @@ button,input,textarea,select {font-family:var(--font-sans-kr)}
 .hero-header,.hero-footer,.bgm-float-btn,#greetingSection {
   transition:opacity .38s ease-out;
 }
-.filmstrip {display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;margin-inline:calc(14px - var(--gutter));height:min(63svh,137vw,590px)}
-.filmstrip::-webkit-scrollbar {display:none}
-.filmstrip button {flex:0 0 100%;padding:0;border:0;background:white;cursor:zoom-in;scroll-snap-align:center;scroll-snap-stop:always}
-.filmstrip img {width:100%;height:100%;object-fit:contain;display:block}
 .pager {display:flex;align-items:center;justify-content:center;gap:18px;margin-top:12px}
 .pager span {font:14px Georgia,serif;letter-spacing:.12em;white-space:pre}
 .pager button {height:46px;width:50px;background:none;border:0;cursor:pointer;font:22px Georgia;color:#222}
@@ -196,12 +192,9 @@ button,input,textarea,select {font-family:var(--font-sans-kr)}
 #guestbookForm label {font-size:14px;display:grid;grid-template-columns:64px 1fr;padding-block:10px;border-bottom:1px solid #ddd;text-align:left}
 #guestbookForm :is(input,textarea) {display:block;resize:vertical;width:100%;min-width:0;background:white;color:#222;border:0;padding:0;font:16px/1.65 var(--font-sans-kr)}
 .storage-note {text-align:center;margin:9px 0 0}
-@media (prefers-reduced-motion:no-preference) {
-  .filmstrip {scroll-behavior:smooth}
-}
 @media (max-width:600px) and (orientation:portrait) {
   /* The browser toolbar can move without resizing the document on every scroll. */
-  .invitation-shell > * {min-height:100svh}
+  .hero-editorial {min-height:100svh}
   .invitation-shell > .section,.giving {display:flex;flex-direction:column;justify-content:center}
   .invitation-shell > .section {padding-block:clamp(48px,13vw,58px) clamp(40px,11vw,50px)}
   .invitation-shell > .section > *,.giving > * {flex:none}

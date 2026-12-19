@@ -262,28 +262,9 @@
   }
 
   function initGalleryControls() {
-    const strip = document.getElementById("filmstrip");
     const photos = DATA.photos.gallery;
-    const counter = document.getElementById("photoCount");
     const grid = document.getElementById("albumGrid");
-    const toggle = document.getElementById("showAlbum");
-    let selected = 0;
-    toggle.onclick = () => {
-      const opening = grid.hidden;
-      if (opening) selected = Math.max(0, Math.min(photos.length - 1, index()));
-      grid.hidden = !opening;
-      strip.hidden = opening;
-      counter.parentElement.hidden = opening;
-      toggle.setAttribute("aria-expanded", String(opening));
-      toggle.querySelector("span").textContent = opening ? "한 장씩" : "전체 보기";
-      if (opening) {
-        const thumb = grid.children[selected];
-        grid.scrollTop = thumb.offsetTop - (grid.clientHeight - thumb.offsetHeight) / 2;
-      } else {
-        strip.scrollTo({left:selected * strip.clientWidth, behavior:"instant"});
-        counter.textContent = countLabel(selected, photos.length);
-      }
-    };
+    document.getElementById("photoCount").textContent = photos.length + "장";
     photos.forEach((photo, i) => {
       const button = document.createElement("button");
       button.type = "button";
@@ -292,29 +273,11 @@
       image.loading = "lazy";
       image.src = photo.src;
       image.alt = photo.caption;
-      if (photo.orientation === "landscape") image.classList.add("wide-print");
+      if (photo.orientation === "landscape") button.classList.add("wide-print");
       button.append(image);
       button.onclick = () => openLightbox(photos, i);
-      strip.append(button);
-      const thumb = button.cloneNode(true);
-      thumb.onclick = () => {
-        selected = i;
-        openLightbox(photos, i);
-      };
-      grid.append(thumb);
+      grid.append(button);
     });
-    const index = () => Math.round(strip.scrollLeft / strip.clientWidth);
-    function step(direction) {
-      const next = (index() + direction + photos.length) % photos.length;
-      strip.scrollLeft = next * strip.clientWidth;
-    }
-    counter.textContent = countLabel(0, photos.length);
-    strip.onscroll = () => {
-      const label = countLabel(Math.max(0, Math.min(index(), photos.length - 1)), photos.length);
-      if (counter.textContent !== label) counter.textContent = label;
-    };
-    document.getElementById("photoPrev").onclick = () => step(-1);
-    document.getElementById("photoNext").onclick = () => step(1);
   }
 
   function openLightbox(list, idx) {
@@ -326,10 +289,6 @@
 
   function closeLightbox() {
     closeModal(document.getElementById("lightbox"));
-    if (currentLightboxList === DATA.photos.gallery) {
-      const strip = document.getElementById("filmstrip");
-      if (!strip.hidden) strip.scrollTo({left:currentPhotoIdx * strip.clientWidth, behavior:"instant"});
-    }
   }
 
   function updateLightbox() {
@@ -951,16 +910,47 @@
     bloomVideo.addEventListener("ended", cleanupToHero, {once:true});
     document.addEventListener("click", handleIntroTap);
 
+    const ribbon = new Audio("assets/ribbon.wav");
+    ribbon.preload = "auto";
     printImage.onload = () => {
       if (settled) return;
       clearWatchdog();
+      // If sound is blocked, never replay the ribbon on the later tap.
+      if (!document.hidden) {
+        const startedAt = performance.now();
+        function playRemainingRustle() {
+          const elapsed = (performance.now() - startedAt) / 1000;
+          if (!ribbon.paused || elapsed > .8 || settled || document.hidden) return;
+          ribbon.currentTime = elapsed;
+          ribbon.play().catch(() => {});
+        }
+        ribbon.play().catch(() => {
+          if (performance.now() - startedAt < 800) {
+            stage.addEventListener("click", playRemainingRustle, {once:true});
+          }
+        });
+        setTimeout(() => {
+          stage.removeEventListener("click", playRemainingRustle);
+          ribbon.pause();
+        }, 1300);
+      }
       bloomVideo.src = introCfg.bloomVideoUrl;
       // The WebP has 64 frames at 50 ms and a final 14 ms hold.
       loadWatchdog = setTimeout(waitForBloomTap, 3250);
     };
     printImage.onerror = fallbackToHero;
     loadWatchdog = setTimeout(fallbackToHero, 15000);
-    printImage.src = introCfg.envelopeImageUrl;
+    // Start the image and its short foley together after the download completes.
+    fetch(introCfg.envelopeImageUrl).then(response => {
+      if (!response.ok) throw new Error("Envelope unavailable");
+      return response.blob();
+    }).then(blob => {
+      if (settled) return;
+      const url = URL.createObjectURL(blob);
+      printImage.addEventListener("load", () => URL.revokeObjectURL(url), {once:true});
+      printImage.addEventListener("error", () => URL.revokeObjectURL(url), {once:true});
+      printImage.src = url;
+    }).catch(fallbackToHero);
   }
 
   window.weddingRequest = async function(payload) {
@@ -1265,7 +1255,7 @@
 
   /* ---------- Wedding Photo Long-Press / Drag Save Protection ---------- */
   function initPhotoProtection() {
-    const protectedSelector = "#heroPhoto, .filmstrip img, .album-grid img, .closing-photo img, #bridgePhoto, #interludePhoto, #lightboxImg";
+    const protectedSelector = "#heroPhoto, .album-grid img, .closing-photo img, #bridgePhoto, #interludePhoto, #lightboxImg";
     document.addEventListener("contextmenu", (e) => {
       if (e.target && e.target.closest(protectedSelector)) {
         e.preventDefault();
@@ -1341,53 +1331,5 @@
   initGuestbook();
   initBgmPlayer();
   initSharingAndButtons();
-  // Let the browser finish its gesture before settling a nearby section edge.
-  function initPageRest() {
-    const mobile = matchMedia("(max-width:600px) and (orientation:portrait) and (prefers-reduced-motion:no-preference)");
-    let timer, frame, touching = false, moved = false;
-    const cancel = () => {
-      clearTimeout(timer);
-      cancelAnimationFrame(frame);
-      frame = 0;
-      moved = false;
-    };
-    const blocked = () => touching || !mobile.matches || document.body.matches(".intro-running,.scroll-locked") ||
-      document.querySelector("dialog[open],input:focus,textarea:focus,select:focus") || window.visualViewport?.scale > 1;
-    function rest() {
-      if (!moved || blocked()) return;
-      moved = false;
-      let delta = Infinity;
-      for (const section of document.querySelectorAll("main > *")) {
-        const top = section.getBoundingClientRect().top;
-        if (Math.abs(top) < Math.abs(delta)) delta = top;
-      }
-      if (Math.abs(delta) < 2 || Math.abs(delta) > Math.min(36,innerHeight*.045)) return;
-      const y = scrollY, start = performance.now();
-      let last = y;
-      function tick(now) {
-        if (blocked() || Math.abs(scrollY-last)>1) return cancel();
-        const t = Math.min(1,Math.max(0,(now-start)/165));
-        window.scrollTo(0,y+delta*(1-(1-t)**3));
-        last = scrollY;
-        frame = t < 1 ? requestAnimationFrame(tick) : 0;
-      }
-      frame = requestAnimationFrame(tick);
-    }
-    const schedule = () => {clearTimeout(timer); timer = setTimeout(rest, 110)};
-    for (const name of ["pointerdown","keydown","wheel","resize"]) window.addEventListener(name,cancel,{passive:true});
-    window.addEventListener("touchstart",()=>{cancel();touching=true},{passive:true});
-    for (const name of ["touchend","touchcancel"]) window.addEventListener(name,e=>{
-      touching = e.touches.length > 0;
-      if (!touching && moved) schedule();
-    },{passive:true});
-    window.addEventListener("scroll",()=>{
-      if (frame || !mobile.matches) return;
-      moved = true;
-      clearTimeout(timer);
-      if (!touching && !("onscrollend" in document)) schedule();
-    },{passive:true});
-    document.addEventListener("scrollend",schedule);
-  }
-  initPageRest();
   initHeroVideoIntro();
 })();

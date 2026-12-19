@@ -21,14 +21,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
-  <link rel="stylesheet" href="styles.css?v=33" />
-  <link rel="stylesheet" href="edition.css?v=45" />
+  <link rel="stylesheet" href="styles.css?v=46" />
+  <link rel="stylesheet" href="edition.css?v=46" />
   <noscript><style>#introStage {display:none}</style></noscript>
 
   <!-- KakaoTalk JS SDK -->
   <script defer src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js" crossorigin="anonymous"></script>
-  <link rel="stylesheet" href="layout30.css?v=42">
-  <link rel="stylesheet" href="film30.css?v=33">
+  <link rel="stylesheet" href="layout30.css?v=46">
+  <link rel="stylesheet" href="film30.css?v=46">
   <link rel="stylesheet" href="forms30.css?v=33">
   <link rel="stylesheet" href="letters.css?v=33">
 </head>
@@ -209,47 +209,9 @@
       <div class="section-header">
         <div class="section-eyebrow">GALLERY</div>
         <h2 class="section-title">우리의 순간들</h2>
-        <button id="showAlbum" aria-controls="albumGrid" aria-expanded="false" type="button"><span>전체 보기</span></button>
+        <span id="photoCount"></span>
       </div>
-
-      <div class="album-grid" id="albumGrid" hidden tabindex="0" role="region" aria-label="웨딩 사진 전체 보기"></div>
-      <div class="filmstrip" id="filmstrip" aria-label="웨딩 사진"></div>
-      <div class="pager">
-        <button type="button" id="photoPrev" aria-label="이전 사진">←</button>
-        <span id="photoCount" aria-live="polite"></span>
-        <button type="button" id="photoNext" aria-label="다음 사진">→</button>
-      </div>
-    </section>
-
-    <!-- 하객 사진 -->
-    <section class="section reveal" id="photoUploadSection">
-      <div class="section-header">
-        <div class="section-eyebrow">GUEST SNAP</div>
-        <h2 class="section-title">사진 함께 올리기</h2>
-      </div>
-
-      <div class="photo-upload-card">
-        <p class="photo-upload-desc">여러분의 눈에 담긴 그날의 순간을 나눠 주세요.<br>사진과 이름은 청첩장을 보는 모든 분께 공개됩니다.</p>
-        <div class="photo-upload-controls">
-          <input class="imsg-mini-input" type="text" id="guestPhotoName" aria-label="올리는 분 성함" placeholder="올리는 분 성함 (선택)" maxlength="20" />
-          <input type="file" id="guestPhotoInput" accept="image/*" multiple hidden />
-          <button type="button" class="btn-ink" id="guestPhotoPickBtn">사진 선택해서 올리기</button>
-        </div>
-
-        <p class="storage-note">직접 올린 사진은 같은 브라우저에서 삭제할 수 있어요.</p>
-        <div role="status" id="guestUploadResult"></div>
-        <div class="snap-bar">
-          <span class="guest-photo-status" id="guestPhotoStatus" role="status"></span>
-          <button type="button" id="guestReload">새로고침</button>
-        </div>
-        <div class="guest-photo-grid" id="guestPhotoGrid"></div>
-        <button type="button" class="btn-hairline btn-full" id="guestMore" hidden>사진 더 보기</button>
-      </div>
-      <dialog id="guestPreview" aria-label="하객 사진 크게 보기">
-        <button class="modal-close" type="button" aria-label="닫기">&times;</button>
-        <figure><img alt="하객 사진"><figcaption role="status"></figcaption></figure>
-        <button type="button" id="guestDelete" hidden>내 사진 삭제</button>
-      </dialog>
+      <div class="album-grid" id="albumGrid" role="group" aria-label="웨딩 사진"></div>
     </section>
 
     <!-- 에디토리얼 컷 사이 휴식 화보 -->
@@ -295,6 +257,37 @@
         <button type="submit" class="btn-ink">축하 글 남기기</button>
       </form>
       <p class="storage-note">청첩장을 보는 모든 분께 공개됩니다.<br>작성한 브라우저에서 내 글을 삭제할 수 있어요.</p>
+    </section>
+
+    <!-- 하객 사진 -->
+    <section class="section reveal" id="photoUploadSection">
+      <div class="section-header">
+        <div class="section-eyebrow">GUEST SNAP</div>
+        <h2 class="section-title">사진 함께 올리기</h2>
+      </div>
+
+      <div class="photo-upload-card">
+        <p class="photo-upload-desc">여러분의 눈에 담긴 그날의 순간을 나눠 주세요.<br>사진과 이름은 청첩장을 보는 모든 분께 공개됩니다.</p>
+        <div class="photo-upload-controls">
+          <input class="imsg-mini-input" type="text" id="guestPhotoName" aria-label="올리는 분 성함" placeholder="올리는 분 성함 (선택)" maxlength="20" />
+          <input type="file" id="guestPhotoInput" accept="image/*" multiple hidden />
+          <button type="button" class="btn-ink" id="guestPhotoPickBtn">사진 선택해서 올리기</button>
+        </div>
+
+        <p class="storage-note">직접 올린 사진은 같은 브라우저에서 삭제할 수 있어요.</p>
+        <div role="status" id="guestUploadResult"></div>
+        <div class="snap-bar">
+          <span class="guest-photo-status" id="guestPhotoStatus" role="status"></span>
+          <button type="button" id="guestReload">새로고침</button>
+        </div>
+        <div class="guest-photo-grid" id="guestPhotoGrid"></div>
+        <button type="button" class="btn-hairline btn-full" id="guestMore" hidden>사진 더 보기</button>
+      </div>
+      <dialog id="guestPreview" aria-label="하객 사진 크게 보기">
+        <button class="modal-close" type="button" aria-label="닫기">&times;</button>
+        <figure><img alt="하객 사진"><figcaption role="status"></figcaption></figure>
+        <button type="button" id="guestDelete" hidden>내 사진 삭제</button>
+      </dialog>
     </section>
 
     <!-- 9. 공유하기 푸터 -->
@@ -398,6 +391,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script defer src="data.js?v=45"></script>
-  <script defer src="app.js?v=45"></script>
+  <script defer src="app.js?v=46"></script>
 </body>
 </html>

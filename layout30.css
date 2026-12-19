@@ -82,7 +82,6 @@ html:has(#venueDetail[open]) {overflow:hidden}
 }
 
 /* No page snapping or JS scroll interpolation on the document. */
-html {overscroll-behavior-y:none;scroll-behavior:auto}
 html:has(body.scroll-locked) {overflow:hidden}
 #rsvpModal {touch-action:pan-y}
 #rsvpModal .modal-sheet {overscroll-behavior-y:contain}
@@ -103,7 +102,7 @@ html:has(body.scroll-locked) {overflow:hidden}
 
 /* Keep the cover and gallery in colour. */
 :root {--paper:#fff}
-.editorial-bridge img,.editorial-interlude img,.closing-photo img {filter:grayscale(1)}
+.closing-photo img {filter:grayscale(1)}
 .monogram,.section-title,.hero-couple-names,.greeting-quote,.calendar-date-num,
 .calendar-time-sub,.modal-title,.bgm-float-btn,.bgm-float-btn.playing,
 #letterList strong,.share-buttons .btn-kakao {color:var(--text-primary)}
@@ -118,7 +117,7 @@ html:has(body.scroll-locked) {overflow:hidden}
   border-color:#ccc;color:var(--text-primary)
 }
 .invitation-shell :is(.venue-plan,.btn-hairline,.btn-hairline-sm,.nav-link),
-#guestbookForm :is(input,textarea),.filmstrip button,.share-buttons .btn-kakao,
+#guestbookForm :is(input,textarea),.share-buttons .btn-kakao,
 #rsvpModal .modal-header {background:var(--paper)}
 .share-footer .share-buttons .btn-hairline {background:transparent;color:white}
 .section,.calendar-hairline-grid {border-color:var(--divider-soft)}
