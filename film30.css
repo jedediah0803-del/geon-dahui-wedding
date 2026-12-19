@@ -26,9 +26,9 @@ html:has(body.intro-running),body.intro-running {overflow:hidden;overscroll-beha
   .touch-invite svg {width:35px;height:35px}
 }
 
-#gallerySection {padding:54px 0 32px}
+#gallerySection {padding:38px 0 26px}
 #gallerySection .section-header {
-  margin:0 var(--gutter) 22px;display:flex;align-items:baseline;justify-content:space-between;
+  margin:0 var(--gutter) 16px;display:flex;align-items:baseline;justify-content:space-between;
 }
 #photoCount {color:var(--text-muted);font-size:13px}
 .album-grid {
@@ -46,4 +46,24 @@ html:has(body.intro-running),body.intro-running {overflow:hidden;overscroll-beha
 .album-grid a:focus-visible {outline:2px solid #222;outline-offset:1px}
 @media(prefers-reduced-motion:reduce) {
   .intro-interactive .touch-invite .shine {animation:none}
+}
+
+#albumGrid a:not(.panorama) img {aspect-ratio:5/6}
+#albumMore {margin:0 14px}
+#albumMore summary {
+  display:flex;align-items:center;justify-content:center;min-height:54px;
+  list-style:none;cursor:pointer;color:var(--text-primary);
+  font:500 14px/1.5 var(--font-sans-kr);
+}
+#albumMore summary::-webkit-details-marker {display:none}
+#albumMore summary::before,#albumMore summary::after {
+  content:"";flex:1;height:1px;background:var(--divider-soft);
+}
+#albumMore summary > span {margin:0 18px}
+#albumMore summary [aria-hidden] {margin:0 3px;color:var(--text-muted)}
+#albumMore:not([open]) #albumRest,#albumMore:not([open]) .less-label,#albumMore[open] .more-label {display:none}
+#albumRest {margin:0}
+@media (prefers-reduced-motion:no-preference) {
+  #albumMore[open] #albumRest {animation:album-in .3s ease-out}
+  @keyframes album-in {from {opacity:0} to {opacity:1}}
 }

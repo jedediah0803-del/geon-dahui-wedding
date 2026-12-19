@@ -254,7 +254,7 @@
     }
   }
 
-  const currentLightboxList = Array.from(document.querySelectorAll("#albumGrid a"));
+  const currentLightboxList = Array.from(document.querySelectorAll("#gallerySection .album-grid a"));
   let currentPhotoIdx = 0;
 
   function countLabel(index, length) {
